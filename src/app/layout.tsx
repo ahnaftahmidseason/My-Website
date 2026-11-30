@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import {
+  Plus_Jakarta_Sans,
+  JetBrains_Mono,
+  Instrument_Serif,
+  Noto_Sans_Bengali,
+  Space_Grotesk,
+} from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/data/site-config";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -17,6 +23,28 @@ const mono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-mono",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+  variable: "--font-editorial-serif",
+  display: "swap",
+});
+
+const notoBengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  weight: ["400", "500", "600"],
+  variable: "--font-bengali",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
+  variable: "--font-space",
   display: "swap",
 });
 
@@ -65,7 +93,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${mono.variable} ${instrumentSerif.variable} ${notoBengali.variable} ${spaceGrotesk.variable}`}
+    >
       <body className="flex min-h-screen flex-col bg-midnight font-sans text-glacial antialiased">
         <InteractiveCursorAura />
         <SiteHeader />

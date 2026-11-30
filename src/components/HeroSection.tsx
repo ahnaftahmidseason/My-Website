@@ -9,16 +9,14 @@ export function HeroSection() {
   return (
     <section
       aria-label="SEASON Hero Showreel"
-      className="relative flex min-h-[100svh] w-full flex-col justify-end overflow-hidden bg-midnight pb-8 pt-28 sm:pb-10"
+      className="relative w-full border-b border-white/[0.08] bg-[#02060D] pt-20 pb-8 sm:pt-24 sm:pb-10"
     >
-      {/* Fullscreen Unobstructed Autoplay of User's Video */}
-      <div className="absolute inset-0 z-0">
+      <div className="editorial-container">
+        {/* Full 16:9 Uncropped Loop of User's D X A.mp4 Video */}
         <HeroVideo />
-      </div>
 
-      {/* Clean Bottom Bar Only — No Giant Text Blocking the Video */}
-      <div className="editorial-container relative z-10">
-        <div className="flex flex-col items-start justify-between gap-4 border-t border-white/15 pt-5 sm:flex-row sm:items-center">
+        {/* Clean Action & Channel Bar Below the 16:9 Video Frame */}
+        <div className="mt-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/work"
@@ -30,19 +28,19 @@ export function HeroSection() {
 
             <a
               href="#motion-showreel"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/20 bg-midnight/65 px-5 py-2.5 font-sans text-xs font-medium uppercase tracking-[0.14em] text-glacial backdrop-blur-md transition-colors hover:border-white/45"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/20 bg-midnight/75 px-5 py-2.5 font-sans text-xs font-medium uppercase tracking-[0.14em] text-glacial backdrop-blur-md transition-colors hover:border-white/45"
             >
               <span>Watch Showreel</span>
             </a>
           </div>
 
-          {/* Minimal Dual Channel Links */}
+          {/* Dual Channel Links */}
           <div className="flex items-center gap-3">
             <a
               href="https://www.youtube.com/@Ai_Spoiler"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2.5 rounded-full border border-white/15 bg-midnight/75 py-1.5 pl-2 pr-3.5 backdrop-blur-md transition-colors hover:border-white/40"
+              className="flex items-center gap-2.5 rounded-full border border-white/15 bg-midnight/80 py-1.5 pl-2 pr-3.5 backdrop-blur-md transition-colors hover:border-white/40"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -59,7 +57,7 @@ export function HeroSection() {
               href="https://www.youtube.com/@DarkReels9"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2.5 rounded-full border border-white/15 bg-midnight/75 py-1.5 pl-2 pr-3.5 backdrop-blur-md transition-colors hover:border-white/40"
+              className="flex items-center gap-2.5 rounded-full border border-white/15 bg-midnight/80 py-1.5 pl-2 pr-3.5 backdrop-blur-md transition-colors hover:border-white/40"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
