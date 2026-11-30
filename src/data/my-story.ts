@@ -1,14 +1,14 @@
 export const TOTAL_CHALLENGES = 3;
 
 export const myStoryConfig = {
-  passcode: "2009",
+  passcode: "7777",
   secretStoryUrl: "https://seasons-story.vercel.app/",
   totalChallenges: TOTAL_CHALLENGES,
   backgroundImage: "/images/hidden-chapter-bg.jpg",
   gateHeadline: "Hidden Chapter",
   gateMessage:
     "আমার আসল গল্পের সিনেম্যাটিক ওয়েবসাইটটি সবার জন্য ওপেন নয়। লিংকটা পেতে হলে আগে ছোট কিছু চ্যালেঞ্জ পার হতে হবে—যদি সত্যিই জানতে চাও, তবে নিচে পাসকোড দিয়ে শুরু করো।",
-  gateInputLabel: "ENTER BIRTH YEAR · (Season-এর জন্মসাল)",
+  gateInputLabel: "ENTER 4-DIGIT PASSCODE",
   gateErrorMessage: "ভুল পাসকোড — আবার চেষ্টা করো",
   viceCityTitle: "Challenge 02 · Vice City Escape",
   viceCityMessage:
