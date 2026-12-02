@@ -1,0 +1,212 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-midnight: #030611;
+  --color-abyss: #060B19;
+  --color-cobalt: #0B1938;
+  --color-electric: #2563EB;
+  --color-ice: #93C5FD;
+  --color-glacial: #FFFFFF;
+  --color-silver: #8E96AA;
+  --font-newsreader: "Newsreader";
+  --font-inter: "Inter";
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-midnight);
+    color: var(--color-glacial);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    color-scheme: dark;
+    background-color: var(--color-midnight);
+    color: var(--color-glacial);
+    overflow-x: hidden;
+  }
+
+  input,
+  textarea,
+  select {
+    color-scheme: dark;
+    background-color: #050a18;
+    color: #ffffff;
+    caret-color: #60a5fa;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: rgba(142, 150, 170, 0.55);
+  }
+
+  select option {
+    background-color: #060b19;
+    color: #ffffff;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus {
+    -webkit-text-fill-color: #ffffff !important;
+    -webkit-box-shadow: 0 0 0px 1000px #050a18 inset !important;
+    box-shadow: 0 0 0px 1000px #050a18 inset !important;
+    transition: background-color 5000s ease-in-out 0s;
+    caret-color: #60a5fa !important;
+  }
+
+  ::selection {
+    background-color: #2563EB;
+    color: #FFFFFF;
+  }
+
+  :focus-visible {
+    outline: 2px solid #93C5FD;
+    outline-offset: 4px;
+  }
+}
+
+@layer utilities {
+  .editorial-container {
+    width: 100%;
+    max-width: 1480px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(1.5rem, 4.5vw, 4.5rem);
+    padding-right: clamp(1.5rem, 4.5vw, 4.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==================== GLOBAL PRISMATIC CRYSTAL OPTICAL CURSOR ==================== */
+body.has-crystal-cursor,
+body.has-crystal-cursor a,
+body.has-crystal-cursor button,
+body.has-crystal-cursor [role="button"],
+body.has-crystal-cursor input,
+body.has-crystal-cursor textarea,
+body.has-crystal-cursor select,
+body.has-crystal-cursor label {
+  cursor: none !important;
+}
+
+.crystal-fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9997;
+  contain: strict;
+}
+
+.crystal-halo {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+  border: 1px solid rgba(190, 234, 255, 0.34);
+  background: radial-gradient(
+    circle,
+    rgba(123, 232, 255, 0.12) 0%,
+    rgba(231, 190, 120, 0.04) 55%,
+    transparent 74%
+  );
+  box-shadow:
+    0 0 18px rgba(123, 232, 255, 0.18),
+    inset 0 0 10px rgba(255, 255, 255, 0.08);
+  transition:
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    background 0.28s ease,
+    opacity 0.2s ease;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
+}
+
+.crystal-halo.visible {
+  opacity: 1;
+}
+
+.crystal-halo.hovering {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-color: rgba(231, 190, 120, 0.65);
+  background: radial-gradient(
+    circle,
+    rgba(231, 190, 120, 0.15) 0%,
+    rgba(123, 232, 255, 0.09) 55%,
+    transparent 76%
+  );
+  box-shadow:
+    0 0 24px rgba(231, 190, 120, 0.26),
+    inset 0 0 14px rgba(207, 233, 255, 0.18);
+}
+
+.crystal-halo.pressed {
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.crystal-pointer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 37px;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  transform-origin: 4px 3px;
+  filter: drop-shadow(0 0 8px rgba(120, 224, 255, 0.6));
+  transition: opacity 0.18s ease, filter 0.24s ease;
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
+}
+
+.crystal-pointer.visible {
+  opacity: 1;
+}
+
+.crystal-pointer.hovering {
+  filter: drop-shadow(0 0 12px rgba(231, 190, 120, 0.78));
+}

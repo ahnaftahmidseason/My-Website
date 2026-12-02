@@ -35,7 +35,25 @@ interface EmberParticle {
   phase: number;
   wobble: number;
   alpha: number;
-  color: string;
+  isGold: boolean;
+}
+
+function createGlowSprite(rgb: string): HTMLCanvasElement {
+  const size = 32;
+  const off = document.createElement("canvas");
+  off.width = size;
+  off.height = size;
+  const octx = off.getContext("2d");
+  if (octx) {
+    const half = size / 2;
+    const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+    grad.addColorStop(0, `rgba(${rgb}, 1)`);
+    grad.addColorStop(0.45, `rgba(${rgb}, 0.42)`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    octx.fillStyle = grad;
+    octx.fillRect(0, 0, size, size);
+  }
+  return off;
 }
 
 export function HomeCinemaHero() {
@@ -78,14 +96,17 @@ export function HomeCinemaHero() {
     setMotionLive((prev) => !prev);
   }, []);
 
-  // Spring parallax + atmospheric stars & wind-pollen canvas loop
+  // Spring parallax + GPU-friendly atmospheric stars & pre-baked ember sprite loop
   useEffect(() => {
     const canvas = canvasRef.current;
     const parEl = parRef.current;
     if (!canvas || !parEl) return;
 
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
+
+    const goldSprite = createGlowSprite("245, 204, 128");
+    const moonSprite = createGlowSprite("195, 232, 255");
 
     let W = 0;
     let H = 0;
@@ -100,9 +121,9 @@ export function HomeCinemaHero() {
     let parX = 0;
     let parY = 0;
     let pointerActive = false;
+    let lastCoordText = "";
 
     const makeEmber = (randomX: boolean): EmberParticle => {
-      const isGold = Math.random() < 0.72;
       return {
         x: randomX ? Math.random() * W : -20 - Math.random() * 80,
         y: H * (0.58 + Math.random() * 0.44),
@@ -112,12 +133,13 @@ export function HomeCinemaHero() {
         phase: Math.random() * Math.PI * 2,
         wobble: 0.014 + Math.random() * 0.02,
         alpha: 0.22 + Math.random() * 0.55,
-        color: isGold ? "245, 204, 128" : "195, 232, 255",
+        isGold: Math.random() < 0.72,
       };
     };
 
     const resizeCanvas = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap DPR at 1.25 for silky 60fps+ on HiDPI laptops
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       W = window.innerWidth;
       H = window.innerHeight;
       canvas.width = Math.floor(W * dpr);
@@ -127,7 +149,7 @@ export function HomeCinemaHero() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       stars = [];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 40; i++) {
         stars.push({
           x: Math.random() * W * 0.72,
           y: Math.random() * H * 0.52,
@@ -139,7 +161,7 @@ export function HomeCinemaHero() {
       }
 
       embers = [];
-      const emberCount = Math.max(32, Math.min(58, Math.floor(W / 28)));
+      const emberCount = Math.max(28, Math.min(48, Math.floor(W / 32)));
       for (let i = 0; i < emberCount; i++) {
         embers.push(makeEmber(true));
       }
@@ -151,18 +173,24 @@ export function HomeCinemaHero() {
       mouseX = e.clientX;
       mouseY = e.clientY;
       pointerActive = true;
-      targetNormX = (mouseX / Math.max(1, window.innerWidth) - 0.5) * 2;
-      targetNormY = (mouseY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      targetNormX = (mouseX / Math.max(1, W) - 0.5) * 2;
+      targetNormY = (mouseY / Math.max(1, H) - 0.5) * 2;
 
       const readout = coordRef.current;
       if (readout) {
-        const px = String(
-          Math.round((mouseX / Math.max(1, window.innerWidth)) * 100)
-        ).padStart(2, "0");
-        const py = String(
-          Math.round((mouseY / Math.max(1, window.innerHeight)) * 100)
-        ).padStart(2, "0");
-        readout.textContent = `SCENE 01 // ${px}.${py}`;
+        const px = String(Math.round((mouseX / Math.max(1, W)) * 100)).padStart(
+          2,
+          "0"
+        );
+        const py = String(Math.round((mouseY / Math.max(1, H)) * 100)).padStart(
+          2,
+          "0"
+        );
+        const nextText = `SCENE 01 // ${px}.${py}`;
+        if (nextText !== lastCoordText) {
+          lastCoordText = nextText;
+          readout.textContent = nextText;
+        }
       }
     };
 
@@ -183,11 +211,11 @@ export function HomeCinemaHero() {
 
       // Smooth spring parallax on stage
       if (isLive) {
-        parX += (-targetNormX * 16 - parX) * 0.045;
-        parY += (-targetNormY * 10 - parY) * 0.045;
+        parX += (-targetNormX * 16 - parX) * 0.055;
+        parY += (-targetNormY * 10 - parY) * 0.055;
       } else {
-        parX += (0 - parX) * 0.06;
-        parY += (0 - parY) * 0.06;
+        parX += (0 - parX) * 0.07;
+        parY += (0 - parY) * 0.07;
       }
       parEl.style.transform = `translate3d(${parX.toFixed(2)}px, ${parY.toFixed(
         2
@@ -196,20 +224,19 @@ export function HomeCinemaHero() {
       ctx.clearRect(0, 0, W, H);
 
       // 1. Twinkling distant stars
+      ctx.fillStyle = "#daefff";
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
         const twinkle = isLive
           ? 0.55 + 0.45 * Math.sin(frameTick * s.speed + s.phase)
           : 0.75;
+        ctx.globalAlpha = s.baseAlpha * twinkle;
         ctx.beginPath();
         ctx.arc(s.x + parX * 0.35, s.y + parY * 0.35, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(218, 238, 255, ${(s.baseAlpha * twinkle).toFixed(
-          3
-        )})`;
         ctx.fill();
       }
 
-      // 2. Drifting golden wind pollen / embers
+      // 2. Drifting golden wind pollen / embers using pre-baked sprites (zero per-frame gradient allocations)
       if (isLive) {
         for (let i = 0; i < embers.length; i++) {
           const p = embers[i];
@@ -220,8 +247,9 @@ export function HomeCinemaHero() {
           if (pointerActive) {
             const dx = p.x - mouseX;
             const dy = p.y - mouseY;
-            const dist = Math.hypot(dx, dy);
-            if (dist < 130 && dist > 1) {
+            const distSq = dx * dx + dy * dy;
+            if (distSq < 16900 && distSq > 1) {
+              const dist = Math.sqrt(distSq);
               const force = (1 - dist / 130) * 0.55;
               p.x += (dx / dist) * force;
               p.y += (dy / dist) * force;
@@ -234,22 +262,17 @@ export function HomeCinemaHero() {
           }
 
           const pulse = 0.55 + 0.45 * Math.sin(p.phase * 1.4);
-          const px = p.x + parX * 1.4;
-          const py = p.y + parY * 1.1;
+          const radius = p.r * 3.4;
+          const px = p.x + parX * 1.4 - radius;
+          const py = p.y + parY * 1.1 - radius;
+          const size = radius * 2;
 
-          const grad = ctx.createRadialGradient(px, py, 0, px, py, p.r * 3.4);
-          grad.addColorStop(
-            0,
-            `rgba(${p.color}, ${(p.alpha * pulse).toFixed(3)})`
-          );
-          grad.addColorStop(1, `rgba(${p.color}, 0)`);
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(px, py, p.r * 3.4, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = p.alpha * pulse;
+          ctx.drawImage(p.isGold ? goldSprite : moonSprite, px, py, size, size);
         }
       }
 
+      ctx.globalAlpha = 1;
       rafId = window.requestAnimationFrame(renderLoop);
     };
 
@@ -265,70 +288,6 @@ export function HomeCinemaHero() {
 
   return (
     <div className={`home-cinema${motionLive ? "" : " still-mode"}`}>
-      {/* SVG Filters for Organic Grass Wind & Scarf Flutter */}
-      <svg
-        width="0"
-        height="0"
-        style={{ position: "absolute" }}
-        aria-hidden="true"
-      >
-        <defs>
-          <filter id="wind-grass" x="-6%" y="-6%" width="112%" height="112%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.0038 0.022"
-              numOctaves={2}
-              seed={7}
-              result="noise"
-            >
-              <animate
-                attributeName="baseFrequency"
-                values="0.0038 0.022; 0.0068 0.029; 0.0038 0.022"
-                dur="14s"
-                repeatCount="indefinite"
-              />
-            </feTurbulence>
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale={16}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-
-          <filter
-            id="flutter-scarf"
-            x="-18%"
-            y="-18%"
-            width="136%"
-            height="136%"
-          >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.022 0.034"
-              numOctaves={2}
-              seed={14}
-              result="scarfNoise"
-            >
-              <animate
-                attributeName="baseFrequency"
-                values="0.022 0.034; 0.038 0.054; 0.022 0.034"
-                dur="3.1s"
-                repeatCount="indefinite"
-              />
-            </feTurbulence>
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="scarfNoise"
-              scale={11}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
       {/* Living Cinemagraph Stage */}
       <div className="home-stage" aria-label="Season Cinema Hero">
         <div className="home-par" ref={parRef}>

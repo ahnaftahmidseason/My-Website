@@ -61,25 +61,16 @@ export function PrismaticCrystalCursor() {
     const pointerEl = pointerRef.current;
     if (!canvas || !haloEl || !pointerEl) return;
 
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
-
-    const updateCursorClass = () => {
-      const locked = Boolean(document.pointerLockElement);
-      document.body.classList.toggle("has-crystal-cursor", !locked);
-      if (locked) {
-        cursorVisible = false;
-        pointerEl.classList.remove("visible");
-        haloEl.classList.remove("visible");
-      }
-    };
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = 1;
 
     const resizeCanvas = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap DPR at 1.25 for lightweight trail/ripple FX (4x lower fill-rate on HiDPI laptops)
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);
@@ -100,9 +91,35 @@ export function PrismaticCrystalCursor() {
     let cursorAngle = 0;
     let cursorVisible = false;
     let isHovering = false;
+    let lastTarget: EventTarget | null = null;
+    let canvasHasContent = false;
+    let rafId = 0;
 
     const prismTrails: PrismTrailMote[] = [];
     const clickRipples: ClickRipple[] = [];
+
+    const applyPointerTransform = () => {
+      const scale = isHovering ? 1.12 : 1;
+      pointerEl.style.transform = `translate3d(${(mouseX - 4).toFixed(1)}px, ${(
+        mouseY - 3
+      ).toFixed(1)}px, 0) rotate(${cursorAngle.toFixed(1)}deg) scale(${scale})`;
+    };
+
+    const ensureLoop = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(renderLoop);
+      }
+    };
+
+    const updateCursorClass = () => {
+      const locked = Boolean(document.pointerLockElement);
+      document.body.classList.toggle("has-crystal-cursor", !locked);
+      if (locked) {
+        cursorVisible = false;
+        pointerEl.classList.remove("visible");
+        haloEl.classList.remove("visible");
+      }
+    };
 
     updateCursorClass();
 
@@ -121,31 +138,44 @@ export function PrismaticCrystalCursor() {
         haloEl.classList.add("visible");
         haloX = mouseX;
         haloY = mouseY;
+        haloEl.style.transform = `translate3d(${haloX.toFixed(1)}px, ${haloY.toFixed(
+          1
+        )}px, 0)`;
       }
 
-      isHovering = isInteractiveTarget(e.target);
-      pointerEl.classList.toggle("hovering", isHovering);
-      haloEl.classList.toggle("hovering", isHovering);
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        const nextHover = isInteractiveTarget(e.target);
+        if (nextHover !== isHovering) {
+          isHovering = nextHover;
+          pointerEl.classList.toggle("hovering", isHovering);
+          haloEl.classList.toggle("hovering", isHovering);
+        }
+      }
+
+      // Update crystal pointer IMMEDIATELY on pointer event for zero-latency tracking
+      applyPointerTransform();
 
       const dx = mouseX - prevMouseX;
       const dy = mouseY - prevMouseY;
-      const speed = Math.hypot(dx, dy);
+      const speedSq = dx * dx + dy * dy;
 
-      if (speed > 5 && prismTrails.length < 48) {
+      if (speedSq > 36 && prismTrails.length < 36) {
         prismTrails.push({
           x: mouseX + 8 + (Math.random() - 0.5) * 6,
           y: mouseY + 10 + (Math.random() - 0.5) * 6,
-          vx: -dx * 0.04 + (Math.random() - 0.5) * 0.4,
-          vy: -dy * 0.04 - Math.random() * 0.45,
-          size: 1.2 + Math.random() * 2.1,
+          vx: -dx * 0.04 + (Math.random() - 0.5) * 0.35,
+          vy: -dy * 0.04 - Math.random() * 0.4,
+          size: 1.2 + Math.random() * 2.0,
           life: 1,
-          decay: 0.025 + Math.random() * 0.02,
+          decay: 0.03 + Math.random() * 0.02,
           color: PRISM_PALETTE[Math.floor(Math.random() * PRISM_PALETTE.length)],
         });
       }
 
       prevMouseX = mouseX;
       prevMouseY = mouseY;
+      ensureLoop();
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -158,6 +188,7 @@ export function PrismaticCrystalCursor() {
         maxR: 62,
         alpha: 0.65,
       });
+      ensureLoop();
     };
 
     const onPointerUp = () => {
@@ -166,15 +197,105 @@ export function PrismaticCrystalCursor() {
 
     const onMouseLeave = () => {
       cursorVisible = false;
+      lastTarget = null;
       pointerEl.classList.remove("visible");
       haloEl.classList.remove("visible");
     };
 
     const onBlur = () => {
       cursorVisible = false;
+      lastTarget = null;
       pointerEl.classList.remove("visible");
       haloEl.classList.remove("visible");
       haloEl.classList.remove("pressed");
+    };
+
+    const renderLoop = () => {
+      rafId = 0;
+
+      let needsNextFrame = false;
+
+      if (cursorVisible && !document.pointerLockElement) {
+        const dx = mouseX - haloX;
+        const dy = mouseY - haloY;
+        const targetAngle = Math.max(-14, Math.min(14, dx * 0.36));
+        const dAngle = targetAngle - cursorAngle;
+
+        if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15 || Math.abs(dAngle) > 0.1) {
+          haloX += dx * 0.22;
+          haloY += dy * 0.22;
+          cursorAngle += dAngle * 0.22;
+          haloEl.style.transform = `translate3d(${haloX.toFixed(1)}px, ${haloY.toFixed(
+            1
+          )}px, 0)`;
+          applyPointerTransform();
+          needsNextFrame = true;
+        } else if (cursorAngle !== 0) {
+          haloX = mouseX;
+          haloY = mouseY;
+          cursorAngle = 0;
+          haloEl.style.transform = `translate3d(${haloX.toFixed(1)}px, ${haloY.toFixed(
+            1
+          )}px, 0)`;
+          applyPointerTransform();
+        }
+      }
+
+      if (prismTrails.length > 0 || clickRipples.length > 0) {
+        ctx.clearRect(0, 0, width, height);
+        canvasHasContent = true;
+
+        for (let i = prismTrails.length - 1; i >= 0; i--) {
+          const t = prismTrails[i];
+          t.x += t.vx;
+          t.y += t.vy;
+          t.life -= t.decay;
+          if (t.life <= 0) {
+            prismTrails.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = t.life * 0.72;
+          ctx.fillStyle = t.color;
+          ctx.translate(t.x, t.y);
+          ctx.rotate(Math.PI / 4);
+          const s = t.size * t.life;
+          ctx.fillRect(-s, -s, s * 2, s * 2);
+          ctx.restore();
+        }
+
+        for (let i = clickRipples.length - 1; i >= 0; i--) {
+          const rip = clickRipples[i];
+          rip.r += (rip.maxR - rip.r) * 0.14;
+          rip.alpha *= 0.9;
+          if (rip.alpha < 0.02) {
+            clickRipples.splice(i, 1);
+            continue;
+          }
+          ctx.beginPath();
+          ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(182, 234, 255, ${rip.alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(rip.x, rip.y, rip.r * 0.84, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(231, 190, 120, ${(rip.alpha * 0.55).toFixed(3)})`;
+          ctx.lineWidth = 0.75;
+          ctx.stroke();
+        }
+
+        if (prismTrails.length > 0 || clickRipples.length > 0) {
+          needsNextFrame = true;
+        }
+      } else if (canvasHasContent) {
+        ctx.clearRect(0, 0, width, height);
+        canvasHasContent = false;
+      }
+
+      if (needsNextFrame) {
+        rafId = window.requestAnimationFrame(renderLoop);
+      }
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -185,73 +306,8 @@ export function PrismaticCrystalCursor() {
     document.addEventListener("mouseleave", onMouseLeave);
     document.addEventListener("pointerlockchange", updateCursorClass);
 
-    let rafId = 0;
-
-    const renderLoop = () => {
-      if (cursorVisible && !document.pointerLockElement) {
-        const targetAngle = Math.max(-14, Math.min(14, (mouseX - haloX) * 0.38));
-        cursorAngle += (targetAngle - cursorAngle) * 0.16;
-        haloX += (mouseX - haloX) * 0.16;
-        haloY += (mouseY - haloY) * 0.16;
-
-        const scale = isHovering ? 1.12 : 1;
-        pointerEl.style.transform = `translate3d(${(mouseX - 4).toFixed(2)}px, ${(
-          mouseY - 3
-        ).toFixed(2)}px, 0) rotate(${cursorAngle.toFixed(2)}deg) scale(${scale})`;
-        haloEl.style.transform = `translate3d(${haloX.toFixed(2)}px, ${haloY.toFixed(
-          2
-        )}px, 0)`;
-      }
-
-      ctx.clearRect(0, 0, width, height);
-
-      for (let i = prismTrails.length - 1; i >= 0; i--) {
-        const t = prismTrails[i];
-        t.x += t.vx;
-        t.y += t.vy;
-        t.life -= t.decay;
-        if (t.life <= 0) {
-          prismTrails.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = t.life * 0.72;
-        ctx.fillStyle = t.color;
-        ctx.translate(t.x, t.y);
-        ctx.rotate(Math.PI / 4);
-        const s = t.size * t.life;
-        ctx.fillRect(-s, -s, s * 2, s * 2);
-        ctx.restore();
-      }
-
-      for (let i = clickRipples.length - 1; i >= 0; i--) {
-        const rip = clickRipples[i];
-        rip.r += (rip.maxR - rip.r) * 0.12;
-        rip.alpha *= 0.91;
-        if (rip.alpha < 0.02) {
-          clickRipples.splice(i, 1);
-          continue;
-        }
-        ctx.beginPath();
-        ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(182, 234, 255, ${rip.alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(rip.x, rip.y, rip.r * 0.84, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(231, 190, 120, ${(rip.alpha * 0.55).toFixed(3)})`;
-        ctx.lineWidth = 0.75;
-        ctx.stroke();
-      }
-
-      rafId = window.requestAnimationFrame(renderLoop);
-    };
-
-    rafId = window.requestAnimationFrame(renderLoop);
-
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       document.body.classList.remove("has-crystal-cursor");
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
