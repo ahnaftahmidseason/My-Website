@@ -5,8 +5,6 @@ import {
   Instrument_Serif,
   Noto_Sans_Bengali,
   Space_Grotesk,
-  Newsreader,
-  Inter,
 } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/data/site-config";
@@ -47,21 +45,6 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
   variable: "--font-space",
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["300", "400"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  variable: "--font-inter",
   display: "swap",
 });
 
@@ -112,8 +95,21 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} ${mono.variable} ${instrumentSerif.variable} ${notoBengali.variable} ${spaceGrotesk.variable} ${newsreader.variable} ${inter.variable}`}
+      className={`${jakarta.variable} ${mono.variable} ${instrumentSerif.variable} ${notoBengali.variable} ${spaceGrotesk.variable}`}
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="flex min-h-screen flex-col bg-midnight font-sans text-glacial antialiased">
         <PrismaticCrystalCursor />
         <SiteHeader />

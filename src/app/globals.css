@@ -10,6 +10,8 @@
   --color-ice: #93C5FD;
   --color-glacial: #FFFFFF;
   --color-silver: #8E96AA;
+  --font-newsreader: "Newsreader";
+  --font-inter: "Inter";
 }
 
 @layer base {
