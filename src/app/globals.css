@@ -101,3 +101,110 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ==================== GLOBAL PRISMATIC CRYSTAL OPTICAL CURSOR ==================== */
+body.has-crystal-cursor,
+body.has-crystal-cursor a,
+body.has-crystal-cursor button,
+body.has-crystal-cursor [role="button"],
+body.has-crystal-cursor input,
+body.has-crystal-cursor textarea,
+body.has-crystal-cursor select,
+body.has-crystal-cursor label {
+  cursor: none !important;
+}
+
+.crystal-fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9997;
+}
+
+.crystal-halo {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+  border: 1px solid rgba(190, 234, 255, 0.34);
+  background: radial-gradient(
+    circle,
+    rgba(123, 232, 255, 0.12) 0%,
+    rgba(231, 190, 120, 0.04) 55%,
+    transparent 74%
+  );
+  box-shadow:
+    0 0 22px rgba(123, 232, 255, 0.18),
+    inset 0 0 12px rgba(255, 255, 255, 0.08);
+  transition:
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease,
+    background 0.32s ease,
+    opacity 0.25s ease;
+  will-change: transform;
+}
+
+.crystal-halo.visible {
+  opacity: 1;
+}
+
+.crystal-halo.hovering {
+  width: 66px;
+  height: 66px;
+  margin: -33px 0 0 -33px;
+  border-color: rgba(231, 190, 120, 0.65);
+  background: radial-gradient(
+    circle,
+    rgba(231, 190, 120, 0.15) 0%,
+    rgba(123, 232, 255, 0.09) 55%,
+    transparent 76%
+  );
+  box-shadow:
+    0 0 28px rgba(231, 190, 120, 0.26),
+    inset 0 0 16px rgba(207, 233, 255, 0.18);
+}
+
+.crystal-halo.pressed {
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.crystal-pointer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  transform-origin: 4px 3px;
+  filter:
+    drop-shadow(0 0 7px rgba(120, 224, 255, 0.58))
+    drop-shadow(0 3px 10px rgba(0, 0, 0, 0.55));
+  transition: opacity 0.2s ease, filter 0.28s ease;
+  will-change: transform;
+}
+
+.crystal-pointer.visible {
+  opacity: 1;
+}
+
+.crystal-pointer.hovering {
+  filter:
+    drop-shadow(0 0 12px rgba(231, 190, 120, 0.72))
+    drop-shadow(0 0 18px rgba(123, 232, 255, 0.55))
+    drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6));
+}

@@ -1,10 +1,19 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { siteConfig } from "@/data/site-config";
 
 export function SiteFooter() {
-  const currentYear = new Date().getFullYear();
+  const pathname = usePathname();
+
+  if (pathname === "/") {
+    return null;
+  }
+
+  const currentYear = 2026;
 
   return (
     <footer className="bg-midnight py-12 text-glacial">

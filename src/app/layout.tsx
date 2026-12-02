@@ -5,12 +5,14 @@ import {
   Instrument_Serif,
   Noto_Sans_Bengali,
   Space_Grotesk,
+  Newsreader,
+  Inter,
 } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/data/site-config";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { InteractiveCursorAura } from "@/components/InteractiveCursorAura";
+import { PrismaticCrystalCursor } from "@/components/PrismaticCrystalCursor";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -45,6 +47,21 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
   variable: "--font-space",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  weight: ["300", "400"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -95,10 +112,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} ${mono.variable} ${instrumentSerif.variable} ${notoBengali.variable} ${spaceGrotesk.variable}`}
+      className={`${jakarta.variable} ${mono.variable} ${instrumentSerif.variable} ${notoBengali.variable} ${spaceGrotesk.variable} ${newsreader.variable} ${inter.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-midnight font-sans text-glacial antialiased">
-        <InteractiveCursorAura />
+        <PrismaticCrystalCursor />
         <SiteHeader />
         <main id="main-content" className="relative z-10 flex-1">
           {children}

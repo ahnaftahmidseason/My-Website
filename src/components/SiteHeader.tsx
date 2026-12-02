@@ -18,6 +18,10 @@ export function SiteHeader() {
     setMobileMenuOpen(false);
   }, []);
 
+  if (pathname === "/") {
+    return null;
+  }
+
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.06] bg-midnight/60 backdrop-blur-xl">
       <div className="editorial-container flex h-20 items-center justify-between">

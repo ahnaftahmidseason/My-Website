@@ -1,11 +1,5 @@
 import React from "react";
-import { HeroSection } from "@/components/HeroSection";
-import { ChannelShowreel } from "@/components/ChannelShowreel";
-import { FeaturedWork } from "@/components/FeaturedWork";
-import { AISpoilerSection } from "@/components/AISpoilerSection";
-import { DarkReelsSection } from "@/components/DarkReelsSection";
-import { AboutPreview } from "@/components/AboutPreview";
-import { CollaborationCTA } from "@/components/CollaborationCTA";
+import { HomeCinemaHero } from "@/components/HomeCinemaHero";
 import { siteConfig } from "@/data/site-config";
 
 export default function HomePage() {
@@ -28,13 +22,7 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-      <HeroSection />
-      <ChannelShowreel />
-      <FeaturedWork />
-      <AISpoilerSection />
-      <DarkReelsSection />
-      <AboutPreview />
-      <CollaborationCTA />
+      <HomeCinemaHero />
     </>
   );
 }

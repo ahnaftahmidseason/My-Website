@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import { WorkMotionShowcase } from "@/components/WorkMotionShowcase";
 import { WorkArchiveClient } from "@/components/WorkArchiveClient";
 import { CollaborationCTA } from "@/components/CollaborationCTA";
 import { Reveal } from "@/components/Reveal";
@@ -7,7 +8,7 @@ import { Reveal } from "@/components/Reveal";
 export const metadata: Metadata = {
   title: "Work",
   description:
-    "Selected works, AI video systems, and narrative productions by Season across AI Spoiler and Dark Reels.",
+    "Selected works, AI video systems, motion graphics showreels, and narrative productions by Season across AI Spoiler and Dark Reels.",
 };
 
 export default function WorkPage() {
@@ -29,6 +30,8 @@ export default function WorkPage() {
               Selected Work.
             </h1>
           </Reveal>
+
+          <WorkMotionShowcase />
 
           <WorkArchiveClient />
         </div>
