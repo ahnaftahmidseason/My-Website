@@ -5,6 +5,8 @@ import Link from "next/link";
 import "./home-cinema.css";
 
 const HERO_IMG_SRC = "/images/hero-moon.jpg";
+const HERO_INTRO_VIDEO_SRC = "/media/hero-intro.mp4";
+const HERO_INTRO_POSTER_SRC = "/media/hero-intro-poster.jpg";
 
 const HOME_NAV_LINKS = [
   { label: "Home", href: "/" },
@@ -57,19 +59,218 @@ function createGlowSprite(rgb: string): HTMLCanvasElement {
 }
 
 export function HomeCinemaHero() {
+  const [introActive, setIntroActive] = useState(true);
+  const [hasRevealedHome, setHasRevealedHome] = useState(false);
   const [motionLive, setMotionLive] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const introActiveRef = useRef(true);
+  const menuOpenRef = useRef(false);
   const motionLiveRef = useRef(true);
+  const transitionLockUntilRef = useRef(0);
+  const introVideoRef = useRef<HTMLVideoElement | null>(null);
   const parRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const coordRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    introActiveRef.current = introActive;
+  }, [introActive]);
+
+  useEffect(() => {
+    menuOpenRef.current = menuOpen;
+  }, [menuOpen]);
+
+  useEffect(() => {
     motionLiveRef.current = motionLive;
   }, [motionLive]);
 
-  // Strictly lock vertical scroll while on the single-screen Home canvas
+  const revealHome = useCallback(() => {
+    const now = performance.now();
+    if (now < transitionLockUntilRef.current || !introActiveRef.current) return;
+    transitionLockUntilRef.current = now + 950;
+    introActiveRef.current = false;
+    setIntroActive(false);
+    setHasRevealedHome(true);
+  }, []);
+
+  const returnToIntro = useCallback(() => {
+    const now = performance.now();
+    if (
+      now < transitionLockUntilRef.current ||
+      introActiveRef.current ||
+      menuOpenRef.current
+    ) {
+      return;
+    }
+    transitionLockUntilRef.current = now + 950;
+    introActiveRef.current = true;
+    setIntroActive(true);
+  }, []);
+
+  // Ensure intro video autoplays on loop with music (with seamless browser-policy fallback)
+  useEffect(() => {
+    const videoEl = introVideoRef.current;
+    if (!videoEl) return;
+
+    videoEl.playsInline = true;
+    let fadeRaf = 0;
+    let removeUnlockListeners: (() => void) | null = null;
+
+    if (introActive) {
+      videoEl.volume = 1;
+      videoEl.muted = false;
+      videoEl.defaultMuted = false;
+
+      const attemptUnmutedPlay = () => {
+        const playPromise = videoEl.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            // Browser blocked unmuted autoplay before first user gesture:
+            // start smoothly muted so video never stalls, then unmute instantly on first gesture
+            if (!introActiveRef.current) return;
+            videoEl.muted = true;
+            videoEl.play().catch(() => {});
+
+            const unlockAudio = () => {
+              if (!introActiveRef.current || !introVideoRef.current) return;
+              introVideoRef.current.muted = false;
+              introVideoRef.current.volume = 1;
+              introVideoRef.current.play().catch(() => {});
+              cleanupUnlock();
+            };
+
+            const cleanupUnlock = () => {
+              window.removeEventListener("pointerdown", unlockAudio, true);
+              window.removeEventListener("click", unlockAudio, true);
+              window.removeEventListener("touchstart", unlockAudio, true);
+              window.removeEventListener("keydown", unlockAudio, true);
+              removeUnlockListeners = null;
+            };
+
+            window.addEventListener("pointerdown", unlockAudio, true);
+            window.addEventListener("click", unlockAudio, true);
+            window.addEventListener("touchstart", unlockAudio, true);
+            window.addEventListener("keydown", unlockAudio, true);
+            removeUnlockListeners = cleanupUnlock;
+          });
+        }
+      };
+
+      attemptUnmutedPlay();
+
+      return () => {
+        if (removeUnlockListeners) removeUnlockListeners();
+      };
+    }
+
+    // Smoothly fade out intro music while gliding into the moonlit Home page, then pause
+    const startVolume = videoEl.muted ? 0 : videoEl.volume;
+    const startTime = performance.now();
+    const fadeDuration = 550;
+
+    const fadeOut = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / fadeDuration);
+      if (introVideoRef.current && !introActiveRef.current) {
+        introVideoRef.current.volume = Math.max(0, startVolume * (1 - progress));
+      }
+      if (progress < 1 && !introActiveRef.current) {
+        fadeRaf = window.requestAnimationFrame(fadeOut);
+      }
+    };
+
+    if (startVolume > 0) {
+      fadeRaf = window.requestAnimationFrame(fadeOut);
+    }
+
+    const pauseTimer = window.setTimeout(() => {
+      if (!introActiveRef.current && introVideoRef.current) {
+        introVideoRef.current.pause();
+        introVideoRef.current.muted = true;
+      }
+    }, 1050);
+
+    return () => {
+      if (fadeRaf) window.cancelAnimationFrame(fadeRaf);
+      window.clearTimeout(pauseTimer);
+    };
+  }, [introActive]);
+
+  // Seamless scroll (wheel / touch swipe / keyboard) between pure full-screen intro video and moonlit Home
+  useEffect(() => {
+    let touchStartY = 0;
+    let touchTracking = false;
+
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) < 6) return;
+      if (e.deltaY > 0 && introActiveRef.current) {
+        e.preventDefault();
+        revealHome();
+      } else if (
+        e.deltaY < 0 &&
+        !introActiveRef.current &&
+        !menuOpenRef.current
+      ) {
+        e.preventDefault();
+        returnToIntro();
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      touchStartY = e.touches[0].clientY;
+      touchTracking = true;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!touchTracking || e.touches.length !== 1) return;
+      const dy = touchStartY - e.touches[0].clientY;
+      if (dy > 26 && introActiveRef.current) {
+        touchTracking = false;
+        revealHome();
+      } else if (dy < -26 && !introActiveRef.current && !menuOpenRef.current) {
+        touchTracking = false;
+        returnToIntro();
+      }
+    };
+
+    const onTouchEnd = () => {
+      touchTracking = false;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        introActiveRef.current &&
+        (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ")
+      ) {
+        e.preventDefault();
+        revealHome();
+      } else if (
+        !introActiveRef.current &&
+        !menuOpenRef.current &&
+        (e.key === "ArrowUp" || e.key === "PageUp")
+      ) {
+        e.preventDefault();
+        returnToIntro();
+      }
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [revealHome, returnToIntro]);
+
+  // Strictly lock native vertical scroll while on the single-screen Home canvas
   useEffect(() => {
     const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevBodyOverflow = document.body.style.overflow;
@@ -138,7 +339,6 @@ export function HomeCinemaHero() {
     };
 
     const resizeCanvas = () => {
-      // Cap DPR at 1.25 for silky 60fps+ on HiDPI laptops
       dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       W = window.innerWidth;
       H = window.innerHeight;
@@ -176,20 +376,20 @@ export function HomeCinemaHero() {
       targetNormX = (mouseX / Math.max(1, W) - 0.5) * 2;
       targetNormY = (mouseY / Math.max(1, H) - 0.5) * 2;
 
-      const readout = coordRef.current;
-      if (readout) {
-        const px = String(Math.round((mouseX / Math.max(1, W)) * 100)).padStart(
-          2,
-          "0"
-        );
-        const py = String(Math.round((mouseY / Math.max(1, H)) * 100)).padStart(
-          2,
-          "0"
-        );
-        const nextText = `SCENE 01 // ${px}.${py}`;
-        if (nextText !== lastCoordText) {
-          lastCoordText = nextText;
-          readout.textContent = nextText;
+      if (!introActiveRef.current) {
+        const readout = coordRef.current;
+        if (readout) {
+          const px = String(
+            Math.round((mouseX / Math.max(1, W)) * 100)
+          ).padStart(2, "0");
+          const py = String(
+            Math.round((mouseY / Math.max(1, H)) * 100)
+          ).padStart(2, "0");
+          const nextText = `SCENE 01 // ${px}.${py}`;
+          if (nextText !== lastCoordText) {
+            lastCoordText = nextText;
+            readout.textContent = nextText;
+          }
         }
       }
     };
@@ -206,10 +406,15 @@ export function HomeCinemaHero() {
     let rafId = 0;
 
     const renderLoop = () => {
+      // Skip moonlit canvas draw while the full-screen intro video covers the screen
+      if (introActiveRef.current) {
+        rafId = window.requestAnimationFrame(renderLoop);
+        return;
+      }
+
       frameTick++;
       const isLive = motionLiveRef.current;
 
-      // Smooth spring parallax on stage
       if (isLive) {
         parX += (-targetNormX * 16 - parX) * 0.055;
         parY += (-targetNormY * 10 - parY) * 0.055;
@@ -236,7 +441,7 @@ export function HomeCinemaHero() {
         ctx.fill();
       }
 
-      // 2. Drifting golden wind pollen / embers using pre-baked sprites (zero per-frame gradient allocations)
+      // 2. Drifting golden wind pollen / embers using pre-baked sprites
       if (isLive) {
         for (let i = 0; i < embers.length; i++) {
           const p = embers[i];
@@ -287,128 +492,157 @@ export function HomeCinemaHero() {
   }, []);
 
   return (
-    <div className={`home-cinema${motionLive ? "" : " still-mode"}`}>
-      {/* Living Cinemagraph Stage */}
-      <div className="home-stage" aria-label="Season Cinema Hero">
-        <div className="home-par" ref={parRef}>
-          <div className="home-drift">
-            <div className="home-frame">
-              {/* Single deduplicated static asset reused across base, grass, and scarf layers */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={HERO_IMG_SRC}
-                className="home-layer"
-                alt="A lone figure with a flowing scarf standing on a boulder in a windswept golden field beneath a giant moon"
-                decoding="async"
-                fetchPriority="high"
-              />
-              <div className="home-clip grass" aria-hidden="true">
+    <div
+      className={`home-cinema${motionLive ? "" : " still-mode"}${
+        introActive ? " is-intro" : " is-revealed"
+      }${hasRevealedHome ? " has-revealed" : ""}`}
+    >
+      {/* SCENE 0: Pure Full-Screen Looping Intro Video (Zero UI / Zero Clutter) */}
+      <div
+        className={`home-intro-curtain${introActive ? " active" : " dismissed"}`}
+        aria-hidden={!introActive}
+      >
+        <video
+          ref={introVideoRef}
+          src={HERO_INTRO_VIDEO_SRC}
+          poster={HERO_INTRO_POSTER_SRC}
+          autoPlay
+          loop
+          playsInline
+          preload="auto"
+          className="home-intro-video"
+        />
+      </div>
+
+      {/* SCENE 1: Existing Moonlit Cinema Home Page (Revealed Seamlessly on Scroll) */}
+      <div
+        className="home-main-scene"
+        aria-hidden={introActive}
+      >
+        {/* Living Cinemagraph Stage */}
+        <div className="home-stage" aria-label="Season Cinema Hero">
+          <div className="home-par" ref={parRef}>
+            <div className="home-drift">
+              <div className="home-frame">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={HERO_IMG_SRC}
                   className="home-layer"
-                  alt=""
+                  alt="A lone figure with a flowing scarf standing on a boulder in a windswept golden field beneath a giant moon"
                   decoding="async"
                 />
+                <div className="home-clip grass" aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={HERO_IMG_SRC}
+                    className="home-layer"
+                    alt=""
+                    decoding="async"
+                  />
+                </div>
+                <div className="home-clip scarf" aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={HERO_IMG_SRC}
+                    className="home-layer"
+                    alt=""
+                    decoding="async"
+                  />
+                </div>
+                <div className="home-moonglow" aria-hidden="true" />
+                <div className="home-moonbeams" aria-hidden="true" />
+                <div className="home-mist a" aria-hidden="true" />
+                <div className="home-mist b" aria-hidden="true" />
               </div>
-              <div className="home-clip scarf" aria-hidden="true">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={HERO_IMG_SRC}
-                  className="home-layer"
-                  alt=""
-                  decoding="async"
-                />
-              </div>
-              <div className="home-moonglow" aria-hidden="true" />
-              <div className="home-moonbeams" aria-hidden="true" />
-              <div className="home-mist a" aria-hidden="true" />
-              <div className="home-mist b" aria-hidden="true" />
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Interactive Atmospheric Canvas (Stars & Wind Pollen Embers) */}
-      <canvas ref={canvasRef} className="home-atmo" aria-hidden="true" />
-      <div className="home-shade" aria-hidden="true" />
-      <div className="home-grain" aria-hidden="true" />
+        {/* Interactive Atmospheric Canvas (Stars & Wind Pollen Embers) */}
+        <canvas ref={canvasRef} className="home-atmo" aria-hidden="true" />
+        <div className="home-shade" aria-hidden="true" />
+        <div className="home-grain" aria-hidden="true" />
 
-      {/* Minimal Luxury Navigation */}
-      <header className="home-header">
-        <Link
-          href="/"
-          className="home-logo"
-          aria-label="SEASON® — Home"
-          onClick={() => setMenuOpen(false)}
-        >
-          SEASON<sup>&reg;</sup>
-        </Link>
+        {/* Minimal Luxury Navigation */}
+        <header className="home-header">
+          <Link
+            href="/"
+            className="home-logo"
+            aria-label="SEASON® — Home"
+            tabIndex={introActive ? -1 : undefined}
+            onClick={() => setMenuOpen(false)}
+          >
+            SEASON<sup>&reg;</sup>
+          </Link>
 
-        <button
-          type="button"
-          className="home-menu-btn"
-          aria-label="Toggle Menu"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((prev) => !prev)}
-        >
-          {menuOpen ? "Close" : "Menu"}
-        </button>
-
-        <nav
-          className={`home-nav${menuOpen ? " open" : ""}`}
-          aria-label="Primary Navigation"
-        >
-          {HOME_NAV_LINKS.map((item) => {
-            const isHome = item.href === "/";
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isHome ? "page" : undefined}
-                className={`home-nav-link${isHome ? " active" : ""}`}
-                onClick={() => setMenuOpen(false)}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </header>
-
-      {/* Pure Zero-Scroll Hero Typography */}
-      <section className="home-hero-copy" aria-label="Hero Statement">
-        <h1 className="home-hero-title">
-          {HERO_WORDS.map((word, idx) => (
-            <React.Fragment key={word}>
-              <span
-                className="w"
-                style={{ "--word-index": idx } as React.CSSProperties}
-              >
-                {word}
-              </span>
-              {idx < HERO_WORDS.length - 1 ? " " : null}
-            </React.Fragment>
-          ))}
-        </h1>
-        <p className="home-hero-sub">AHNAF TAHMID SEASON &middot; AI CINEMA</p>
-      </section>
-
-      {/* Ultra-Minimal Bottom Controls */}
-      <div className="home-ambient-bar">
-        <div className="home-ambient-group">
           <button
             type="button"
-            className="home-pill-btn"
-            aria-pressed={motionLive}
-            onClick={handleToggleMotion}
+            className="home-menu-btn"
+            aria-label="Toggle Menu"
+            aria-expanded={menuOpen}
+            tabIndex={introActive ? -1 : undefined}
+            onClick={() => setMenuOpen((prev) => !prev)}
           >
-            <span>{motionLive ? "Motion: Live" : "Motion: Still"}</span>
+            {menuOpen ? "Close" : "Menu"}
           </button>
-        </div>
 
-        <div ref={coordRef} className="home-coord-readout">
-          SCENE 01 // 24FPS
+          <nav
+            className={`home-nav${menuOpen ? " open" : ""}`}
+            aria-label="Primary Navigation"
+          >
+            {HOME_NAV_LINKS.map((item) => {
+              const isHome = item.href === "/";
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isHome ? "page" : undefined}
+                  tabIndex={introActive ? -1 : undefined}
+                  className={`home-nav-link${isHome ? " active" : ""}`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </header>
+
+        {/* Pure Zero-Scroll Hero Typography */}
+        <section className="home-hero-copy" aria-label="Hero Statement">
+          <h1 className="home-hero-title">
+            {HERO_WORDS.map((word, idx) => (
+              <React.Fragment key={word}>
+                <span
+                  className="w"
+                  style={{ "--word-index": idx } as React.CSSProperties}
+                >
+                  {word}
+                </span>
+                {idx < HERO_WORDS.length - 1 ? " " : null}
+              </React.Fragment>
+            ))}
+          </h1>
+          <p className="home-hero-sub">AHNAF TAHMID SEASON &middot; AI CINEMA</p>
+        </section>
+
+        {/* Ultra-Minimal Bottom Controls */}
+        <div className="home-ambient-bar">
+          <div className="home-ambient-group">
+            <button
+              type="button"
+              className="home-pill-btn"
+              aria-pressed={motionLive}
+              tabIndex={introActive ? -1 : undefined}
+              onClick={handleToggleMotion}
+            >
+              <span>{motionLive ? "Motion: Live" : "Motion: Still"}</span>
+            </button>
+          </div>
+
+          <div ref={coordRef} className="home-coord-readout">
+            SCENE 01 // 24FPS
+          </div>
         </div>
       </div>
     </div>

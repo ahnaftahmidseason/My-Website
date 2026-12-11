@@ -20,6 +20,78 @@
   z-index: 10;
 }
 
+/* ==================== FULL-SCREEN INTRO VIDEO CURTAIN ==================== */
+.home-intro-curtain {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 60;
+  background: #070708;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  transition:
+    transform 1.05s var(--ease-cine),
+    opacity 0.85s var(--ease-cine);
+}
+
+.home-intro-curtain.dismissed {
+  transform: translate3d(0, -100%, 0) scale(0.985);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-intro-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  background: #070708;
+}
+
+/* ==================== MAIN MOONLIT HOME SCENE WRAPPER ==================== */
+.home-main-scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transition:
+    transform 1.05s var(--ease-cine),
+    opacity 0.9s var(--ease-cine);
+}
+
+.home-cinema.is-intro .home-main-scene {
+  opacity: 0;
+  transform: scale(1.035);
+  pointer-events: none;
+}
+
+.home-cinema.is-revealed .home-main-scene {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+/* Pause background stage CSS animations while intro video is fullscreen */
+.home-cinema.is-intro .home-drift,
+.home-cinema.is-intro .home-moonglow,
+.home-cinema.is-intro .home-moonbeams,
+.home-cinema.is-intro .home-mist,
+.home-cinema.is-intro .home-clip.grass,
+.home-cinema.is-intro .home-clip.scarf {
+  animation-play-state: paused !important;
+}
+
 /* ==================== STAGE / CINEMAGRAPH SCENE ==================== */
 .home-stage {
   position: fixed;
@@ -378,7 +450,10 @@
   justify-content: space-between;
   padding: 34px 52px;
   opacity: 0;
-  animation: homeFadeIn 1.5s var(--ease-cine) 0.15s forwards;
+}
+
+.home-cinema.has-revealed .home-header {
+  animation: homeFadeIn 1.25s var(--ease-cine) 0.2s forwards;
 }
 
 @keyframes homeFadeIn {
@@ -513,8 +588,11 @@
   opacity: 0;
   transform: translateY(20px);
   filter: blur(12px);
-  animation: homeWordRise 1.75s var(--ease-cine)
-    calc(0.35s + var(--word-index) * 0.16s) forwards;
+}
+
+.home-cinema.has-revealed .home-hero-title .w {
+  animation: homeWordRise 1.55s var(--ease-cine)
+    calc(0.28s + var(--word-index) * 0.14s) forwards;
 }
 
 @keyframes homeWordRise {
@@ -535,7 +613,10 @@
   color: rgba(212, 224, 234, 0.66);
   opacity: 0;
   transform: translateY(10px);
-  animation: homeSubRise 1.5s var(--ease-cine) 1.35s forwards;
+}
+
+.home-cinema.has-revealed .home-hero-sub {
+  animation: homeSubRise 1.3s var(--ease-cine) 1.05s forwards;
 }
 
 @keyframes homeSubRise {
@@ -557,7 +638,10 @@
   justify-content: space-between;
   pointer-events: none;
   opacity: 0;
-  animation: homeFadeIn 1.4s var(--ease-cine) 1.8s forwards;
+}
+
+.home-cinema.has-revealed .home-ambient-bar {
+  animation: homeFadeIn 1.2s var(--ease-cine) 1.25s forwards;
 }
 
 .home-ambient-group {
