@@ -61,10 +61,12 @@ function createGlowSprite(rgb: string): HTMLCanvasElement {
 export function HomeCinemaHero() {
   const [introActive, setIntroActive] = useState(true);
   const [hasRevealedHome, setHasRevealedHome] = useState(false);
+  const [introSoundOn, setIntroSoundOn] = useState(true);
   const [motionLive, setMotionLive] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const introActiveRef = useRef(true);
+  const userMutedRef = useRef(false);
   const menuOpenRef = useRef(false);
   const motionLiveRef = useRef(true);
   const transitionLockUntilRef = useRef(0);
@@ -118,25 +120,54 @@ export function HomeCinemaHero() {
     let removeUnlockListeners: (() => void) | null = null;
 
     if (introActive) {
+      if (userMutedRef.current) {
+        videoEl.muted = true;
+        videoEl.defaultMuted = true;
+        setIntroSoundOn(false);
+        videoEl.play().catch(() => {});
+        return undefined;
+      }
+
       videoEl.volume = 1;
       videoEl.muted = false;
       videoEl.defaultMuted = false;
 
-      const attemptUnmutedPlay = () => {
-        const playPromise = videoEl.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(() => {
+      const playPromise = videoEl.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            if (introActiveRef.current && !userMutedRef.current) {
+              setIntroSoundOn(true);
+            }
+          })
+          .catch(() => {
             // Browser blocked unmuted autoplay before first user gesture:
-            // start smoothly muted so video never stalls, then unmute instantly on first gesture
+            // keep video playing smoothly muted, then unlock sound on first interaction
             if (!introActiveRef.current) return;
             videoEl.muted = true;
+            setIntroSoundOn(false);
             videoEl.play().catch(() => {});
 
-            const unlockAudio = () => {
-              if (!introActiveRef.current || !introVideoRef.current) return;
+            const unlockAudio = (ev: Event) => {
+              if (
+                ev.target instanceof Element &&
+                ev.target.closest(".home-intro-sound-btn")
+              ) {
+                cleanupUnlock();
+                return;
+              }
+              if (
+                !introActiveRef.current ||
+                userMutedRef.current ||
+                !introVideoRef.current
+              ) {
+                cleanupUnlock();
+                return;
+              }
               introVideoRef.current.muted = false;
               introVideoRef.current.volume = 1;
               introVideoRef.current.play().catch(() => {});
+              setIntroSoundOn(true);
               cleanupUnlock();
             };
 
@@ -154,10 +185,7 @@ export function HomeCinemaHero() {
             window.addEventListener("keydown", unlockAudio, true);
             removeUnlockListeners = cleanupUnlock;
           });
-        }
-      };
-
-      attemptUnmutedPlay();
+      }
 
       return () => {
         if (removeUnlockListeners) removeUnlockListeners();
@@ -195,6 +223,24 @@ export function HomeCinemaHero() {
       window.clearTimeout(pauseTimer);
     };
   }, [introActive]);
+
+  const handleToggleIntroSound = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      e.stopPropagation();
+      const videoEl = introVideoRef.current;
+      if (!videoEl) return;
+
+      const nextSoundOn = videoEl.muted;
+      userMutedRef.current = !nextSoundOn;
+      videoEl.muted = !nextSoundOn;
+      if (nextSoundOn) {
+        videoEl.volume = 1;
+        videoEl.play().catch(() => {});
+      }
+      setIntroSoundOn(nextSoundOn);
+    },
+    []
+  );
 
   // Seamless scroll (wheel / touch swipe / keyboard) between pure full-screen intro video and moonlit Home
   useEffect(() => {
@@ -497,7 +543,7 @@ export function HomeCinemaHero() {
         introActive ? " is-intro" : " is-revealed"
       }${hasRevealedHome ? " has-revealed" : ""}`}
     >
-      {/* SCENE 0: Pure Full-Screen Looping Intro Video (Zero UI / Zero Clutter) */}
+      {/* SCENE 0: Full-Bleed Looping Intro Video + Bottom-Left Sound Toggle */}
       <div
         className={`home-intro-curtain${introActive ? " active" : " dismissed"}`}
         aria-hidden={!introActive}
@@ -512,6 +558,22 @@ export function HomeCinemaHero() {
           preload="auto"
           className="home-intro-video"
         />
+
+        <button
+          type="button"
+          className={`home-intro-sound-btn${introSoundOn ? " is-on" : ""}`}
+          aria-pressed={introSoundOn}
+          aria-label={introSoundOn ? "Mute intro video" : "Unmute intro video"}
+          tabIndex={introActive ? undefined : -1}
+          onClick={handleToggleIntroSound}
+        >
+          <span className="home-intro-eq" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span>{introSoundOn ? "Sound On" : "Sound Off"}</span>
+        </button>
       </div>
 
       {/* SCENE 1: Existing Moonlit Cinema Home Page (Revealed Seamlessly on Scroll) */}
