@@ -1,11 +1,22 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowLeft, Maximize2, Minimize2, Play } from "lucide-react";
 import "./my-game.css";
 
-const KEY_ART_SRC = "/images/sundrift-hero-2x1.jpg";
+const KEY_ART_SRC = "/images/sundrift-hero.jpg";
 const GAME_IFRAME_SRC = "/games/sundrift/index.html";
+
+const NAV_LINKS = [
+  { label: "Home", href: "/" },
+  { label: "Work", href: "/work" },
+  { label: "AI Spoiler", href: "/ai-spoiler" },
+  { label: "Dark Reels", href: "/dark-reels" },
+  { label: "My Story", href: "/my-story" },
+  { label: "My Game", href: "/my-game" },
+  { label: "Contact", href: "/contact" },
+] as const;
 
 interface SunMote {
   x: number;
@@ -41,17 +52,13 @@ export function MyGameExperience() {
   const [phase, setPhase] = useState<"landing" | "launching" | "playing">(
     "landing"
   );
+  const [menuOpen, setMenuOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const phaseRef = useRef(phase);
   const parRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-
-  useEffect(() => {
-    phaseRef.current = phase;
-  }, [phase]);
 
   // Lock page scroll while on /my-game
   useEffect(() => {
@@ -64,6 +71,16 @@ export function MyGameExperience() {
       document.body.style.overflow = prevBody;
     };
   }, []);
+
+  // Close mobile menu on Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   // Suppress custom crystal cursor overlay while actively inside the full-screen 3D game iframe
   useEffect(() => {
@@ -83,8 +100,10 @@ export function MyGameExperience() {
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
 
-  // Spring parallax + golden sunset pollen / coastal spray particle loop (pauses during gameplay)
+  // Spring parallax + golden sunset pollen particle loop (completely stopped during gameplay so 100% GPU goes to WebGL)
+  const isPlaying = phase === "playing";
   useEffect(() => {
+    if (isPlaying) return;
     const canvas = canvasRef.current;
     const parEl = parRef.current;
     if (!canvas || !parEl) return;
@@ -93,7 +112,7 @@ export function MyGameExperience() {
     if (!ctx) return;
 
     const goldSprite = createMoteSprite("255, 214, 134");
-    const warmCoralSprite = createMoteSprite("255, 168, 120");
+    const warmAmberSprite = createMoteSprite("255, 174, 118");
 
     let W = 0;
     let H = 0;
@@ -111,15 +130,15 @@ export function MyGameExperience() {
     const makeMote = (randomPos: boolean): SunMote => ({
       x: randomPos ? Math.random() * W : W + 20 + Math.random() * 60,
       y: randomPos
-        ? H * (0.12 + Math.random() * 0.82)
+        ? H * (0.14 + Math.random() * 0.78)
         : H * (0.2 + Math.random() * 0.72),
-      vx: -0.45 - Math.random() * 0.95,
-      vy: -0.08 - Math.random() * 0.24,
-      r: 0.9 + Math.random() * 2.0,
+      vx: -0.4 - Math.random() * 0.85,
+      vy: -0.06 - Math.random() * 0.2,
+      r: 0.9 + Math.random() * 1.9,
       phase: Math.random() * Math.PI * 2,
-      wobble: 0.015 + Math.random() * 0.02,
-      alpha: 0.24 + Math.random() * 0.54,
-      isGold: Math.random() < 0.76,
+      wobble: 0.014 + Math.random() * 0.02,
+      alpha: 0.22 + Math.random() * 0.52,
+      isGold: Math.random() < 0.75,
     });
 
     const resizeCanvas = () => {
@@ -133,7 +152,7 @@ export function MyGameExperience() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       motes = [];
-      const count = Math.max(26, Math.min(44, Math.floor(W / 34)));
+      const count = Math.max(24, Math.min(40, Math.floor(W / 38)));
       for (let i = 0; i < count; i++) {
         motes.push(makeMote(true));
       }
@@ -160,11 +179,6 @@ export function MyGameExperience() {
     let rafId = 0;
 
     const renderLoop = () => {
-      if (phaseRef.current === "playing") {
-        rafId = window.requestAnimationFrame(renderLoop);
-        return;
-      }
-
       parX += (-targetNormX * 14 - parX) * 0.055;
       parY += (-targetNormY * 9 - parY) * 0.055;
       parEl.style.transform = `translate3d(${parX.toFixed(2)}px, ${parY.toFixed(
@@ -176,8 +190,8 @@ export function MyGameExperience() {
       for (let i = 0; i < motes.length; i++) {
         const m = motes[i];
         m.phase += m.wobble;
-        m.x += m.vx + Math.sin(m.phase) * 0.24;
-        m.y += m.vy + Math.cos(m.phase * 0.8) * 0.2;
+        m.x += m.vx + Math.sin(m.phase) * 0.22;
+        m.y += m.vy + Math.cos(m.phase * 0.8) * 0.18;
 
         if (pointerActive) {
           const dx = m.x - mouseX;
@@ -185,7 +199,7 @@ export function MyGameExperience() {
           const distSq = dx * dx + dy * dy;
           if (distSq < 15625 && distSq > 1) {
             const dist = Math.sqrt(distSq);
-            const force = (1 - dist / 125) * 0.52;
+            const force = (1 - dist / 125) * 0.5;
             m.x += (dx / dist) * force;
             m.y += (dy / dist) * force;
           }
@@ -197,14 +211,14 @@ export function MyGameExperience() {
         }
 
         const pulse = 0.55 + 0.45 * Math.sin(m.phase * 1.4);
-        const radius = m.r * 3.2;
-        const px = m.x + parX * 1.2 - radius;
-        const py = m.y + parY * 1.0 - radius;
+        const radius = m.r * 3.1;
+        const px = m.x + parX * 1.1 - radius;
+        const py = m.y + parY * 0.9 - radius;
         const size = radius * 2;
 
         ctx.globalAlpha = m.alpha * pulse;
         ctx.drawImage(
-          m.isGold ? goldSprite : warmCoralSprite,
+          m.isGold ? goldSprite : warmAmberSprite,
           px,
           py,
           size,
@@ -224,10 +238,11 @@ export function MyGameExperience() {
       window.removeEventListener("resize", resizeCanvas);
       document.removeEventListener("mouseleave", onMouseLeave);
     };
-  }, []);
+  }, [isPlaying]);
 
   const handlePlay = useCallback(() => {
     if (phase !== "landing") return;
+    setMenuOpen(false);
     setPhase("launching");
     window.setTimeout(() => {
       setPhase("playing");
@@ -255,58 +270,114 @@ export function MyGameExperience() {
     <div
       className={`mygame-root${phase === "launching" ? " is-launching" : ""}`}
     >
-      {/* Living 2:1 Key-Art Stage */}
-      <div className="mygame-stage" aria-hidden={phase === "playing"}>
-        <div className="mygame-par" ref={parRef}>
-          <div className="mygame-drift">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={KEY_ART_SRC}
-              alt="SUNDRIFT — Open-world 3D coastal driving across the Golden Ocean Bridge toward Solaris Island"
-              className="mygame-art"
-              decoding="async"
-              fetchPriority="high"
-            />
-            <div className="mygame-sunbloom" aria-hidden="true" />
-            <div className="mygame-godrays" aria-hidden="true" />
-            <div className="mygame-mist" aria-hidden="true" />
+      {phase !== "playing" && (
+        <>
+          {/* Living 16:9 Cinema Key-Art Stage */}
+          <div className="mygame-stage">
+            <div className="mygame-par" ref={parRef}>
+              <div className="mygame-drift">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={KEY_ART_SRC}
+                  alt="SUNDRIFT — Open-world 3D coastal driving across the Golden Suspension Bridge toward Solaris Island"
+                  className="mygame-art"
+                  decoding="async"
+                  fetchPriority="high"
+                />
+                <div className="mygame-sunbloom" aria-hidden="true" />
+                <div className="mygame-godrays" aria-hidden="true" />
+                <div className="mygame-mist" aria-hidden="true" />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* Atmospheric Canvas, Readability Vignette & 35mm Grain */}
-      <canvas ref={canvasRef} className="mygame-atmo" aria-hidden="true" />
-      <div className="mygame-shade" aria-hidden="true" />
-      <div className="mygame-grain" aria-hidden="true" />
+          {/* Atmospheric Canvas, Readability Vignette & 35mm Grain */}
+          <canvas ref={canvasRef} className="mygame-atmo" aria-hidden="true" />
+          <div className="mygame-shade" aria-hidden="true" />
+          <div className="mygame-grain" aria-hidden="true" />
 
-      {/* Left-Aligned Luxury Editorial Hero Copy + Launch CTA */}
-      <section className="mygame-copy" aria-label="Sundrift Game Overview">
-        <p className="mygame-eyebrow">
-          ORIGINAL 3D OPEN WORLD &middot; PLAYABLE LIVE
-        </p>
-        <h1 className="mygame-title">Sundrift.</h1>
-        <p className="mygame-desc">
-          Carve across the Golden Ocean Bridge in a Ferrari 458 Spider, explore
-          Solaris Island, cliffside villas, stunt jumps, and the Himalayan
-          summit sanctuary &mdash; built in real-time WebGL 3D.
-        </p>
+          {/* Floating Transparent Luxury Navigation (matches Home) */}
+          <header className="mygame-header">
+            <Link
+              href="/"
+              className="mygame-logo"
+              aria-label="SEASON® — Home"
+              onClick={() => setMenuOpen(false)}
+            >
+              SEASON<sup>&reg;</sup>
+            </Link>
 
-        <div className="mygame-actions">
-          <button
-            type="button"
-            className="mygame-play-btn"
-            onClick={handlePlay}
-          >
-            <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-            <span>Play Sundrift</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              className="mygame-menu-btn"
+              aria-label="Toggle Menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((prev) => !prev)}
+            >
+              {menuOpen ? "Close" : "Menu"}
+            </button>
 
-        <p className="mygame-controls-hint">
-          WASD Drive &middot; Shift Boost &middot; E Drift &middot; Space Cruise
-          &middot; Tab Map
-        </p>
-      </section>
+            <nav
+              className={`mygame-nav${menuOpen ? " open" : ""}`}
+              aria-label="Primary Navigation"
+            >
+              {NAV_LINKS.map((item) => {
+                const isActive = item.href === "/my-game";
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`mygame-nav-link${isActive ? " active" : ""}`}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </header>
+
+          {/* Artistic Left-Aligned Theatrical Hero Composition */}
+          <section className="mygame-copy" aria-label="Sundrift Game Overview">
+            <p className="mygame-kicker">
+              <span className="mygame-kicker-line" aria-hidden="true" />
+              <span>AN INTERACTIVE 3D WORLD &middot; BY SEASON</span>
+            </p>
+
+            <h1 className="mygame-title">Sundrift.</h1>
+
+            <p className="mygame-desc">
+              Carve across the Golden Suspension Bridge in a Ferrari 458 Spider to
+              Solaris Island &mdash; cliffside villas, stunt jumps, and Himalayan
+              summits rendered live in WebGL 3D.
+            </p>
+
+            <div className="mygame-actions">
+              <button
+                type="button"
+                className="mygame-play-btn"
+                onClick={handlePlay}
+              >
+                <span className="mygame-play-ring" aria-hidden="true">
+                  <Play className="h-3 w-3 translate-x-[0.5px] fill-current" />
+                </span>
+                <span>Enter World</span>
+              </button>
+            </div>
+          </section>
+
+          {/* Ultra-Minimal Bottom Telemetry Rail */}
+          <div className="mygame-bottom-bar">
+            <span className="mygame-meta-tag">
+              02 ISLANDS &middot; 08 VISTAS &middot; REAL-TIME 3D
+            </span>
+            <span className="mygame-meta-tag">
+              WASD DRIVE &middot; SHIFT BOOST &middot; TAB MAP
+            </span>
+          </div>
+        </>
+      )}
 
       {/* Full-Screen Live 3D Game Player */}
       {phase === "playing" && (

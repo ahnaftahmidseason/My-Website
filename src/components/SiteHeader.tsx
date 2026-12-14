@@ -18,7 +18,7 @@ export function SiteHeader() {
     setMobileMenuOpen(false);
   }, []);
 
-  if (pathname === "/") {
+  if (pathname === "/" || pathname === "/my-game") {
     return null;
   }
 
