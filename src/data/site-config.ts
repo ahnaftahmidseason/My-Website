@@ -97,6 +97,7 @@ export const siteConfig: SiteConfig = {
     { label: "AI Spoiler", href: "/ai-spoiler" },
     { label: "Dark Reels", href: "/dark-reels" },
     { label: "My Story", href: "/my-story" },
+    { label: "My Game", href: "/my-game" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
   ],
