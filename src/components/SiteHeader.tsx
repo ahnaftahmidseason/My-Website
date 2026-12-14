@@ -34,7 +34,7 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Primary" className="hidden md:block">
-          <ul className="flex items-center gap-8">
+          <ul className="flex items-center gap-5 lg:gap-7">
             {siteConfig.navigation.map((item) => {
               const isActive =
                 item.href === "/"
@@ -46,7 +46,7 @@ export function SiteHeader() {
                   <Link
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`font-sans text-xs font-medium tracking-[0.06em] transition-colors ${
+                    className={`whitespace-nowrap font-sans text-xs font-medium tracking-[0.05em] transition-colors ${
                       isActive ? "text-glacial" : "text-silver hover:text-glacial"
                     }`}
                   >
@@ -61,7 +61,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-3">
           <Link
             href="/contact"
-            className="hidden rounded-full border border-white/15 bg-white/5 px-4 py-2 font-sans text-xs font-medium text-glacial transition-colors hover:border-white/35 hover:bg-white/10 md:inline-flex"
+            className="hidden whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-4 py-2 font-sans text-xs font-medium text-glacial transition-colors hover:border-white/35 hover:bg-white/10 lg:inline-flex"
           >
             Get in Touch
           </Link>

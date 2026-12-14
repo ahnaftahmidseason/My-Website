@@ -14,10 +14,16 @@ const HOME_NAV_LINKS = [
   { label: "AI Spoiler", href: "/ai-spoiler" },
   { label: "Dark Reels", href: "/dark-reels" },
   { label: "My Story", href: "/my-story" },
+  { label: "My Game", href: "/my-game" },
   { label: "Contact", href: "/contact" },
 ] as const;
 
 const HERO_WORDS = ["Worlds", "Built", "From", "Zero."] as const;
+
+// Persists across client-side SPA navigations so returning to Home from a subpage
+// (e.g. My Story, My Game, Work) lands directly on the main moonlit Home page,
+// while a fresh visit or browser reload still opens on the full-screen Hero Video.
+let hasEnteredMainHomeInSession = false;
 
 interface StarParticle {
   x: number;
@@ -59,13 +65,17 @@ function createGlowSprite(rgb: string): HTMLCanvasElement {
 }
 
 export function HomeCinemaHero() {
-  const [introActive, setIntroActive] = useState(true);
-  const [hasRevealedHome, setHasRevealedHome] = useState(false);
+  const [introActive, setIntroActive] = useState(
+    () => !hasEnteredMainHomeInSession
+  );
+  const [hasRevealedHome, setHasRevealedHome] = useState(
+    () => hasEnteredMainHomeInSession
+  );
   const [introSoundOn, setIntroSoundOn] = useState(true);
   const [motionLive, setMotionLive] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const introActiveRef = useRef(true);
+  const introActiveRef = useRef(!hasEnteredMainHomeInSession);
   const userMutedRef = useRef(false);
   const menuOpenRef = useRef(false);
   const motionLiveRef = useRef(true);
@@ -91,6 +101,7 @@ export function HomeCinemaHero() {
     const now = performance.now();
     if (now < transitionLockUntilRef.current || !introActiveRef.current) return;
     transitionLockUntilRef.current = now + 950;
+    hasEnteredMainHomeInSession = true;
     introActiveRef.current = false;
     setIntroActive(false);
     setHasRevealedHome(true);
@@ -193,14 +204,20 @@ export function HomeCinemaHero() {
     }
 
     // Smoothly fade out intro music while gliding into the moonlit Home page, then pause
-    const startVolume = videoEl.muted ? 0 : videoEl.volume;
+    const startVolume =
+      videoEl.paused || videoEl.muted
+        ? 0
+        : Math.max(0, Math.min(1, videoEl.volume));
     const startTime = performance.now();
     const fadeDuration = 550;
 
     const fadeOut = (now: number) => {
-      const progress = Math.min(1, (now - startTime) / fadeDuration);
+      const progress = Math.max(0, Math.min(1, (now - startTime) / fadeDuration));
       if (introVideoRef.current && !introActiveRef.current) {
-        introVideoRef.current.volume = Math.max(0, startVolume * (1 - progress));
+        introVideoRef.current.volume = Math.max(
+          0,
+          Math.min(1, startVolume * (1 - progress))
+        );
       }
       if (progress < 1 && !introActiveRef.current) {
         fadeRaf = window.requestAnimationFrame(fadeOut);

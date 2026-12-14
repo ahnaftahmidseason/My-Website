@@ -9,7 +9,7 @@ import { siteConfig } from "@/data/site-config";
 export function SiteFooter() {
   const pathname = usePathname();
 
-  if (pathname === "/") {
+  if (pathname === "/" || pathname === "/my-game") {
     return null;
   }
 
