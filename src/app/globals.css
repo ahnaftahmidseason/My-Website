@@ -3,22 +3,37 @@
 @tailwind utilities;
 
 :root {
-  --color-midnight: #030611;
-  --color-abyss: #060B19;
-  --color-cobalt: #0B1938;
-  --color-electric: #2563EB;
-  --color-ice: #93C5FD;
-  --color-glacial: #FFFFFF;
-  --color-silver: #8E96AA;
+  --sky-cerulean: #1b4f72;
+  --sky-bright: #2ea7e0;
+  --peach-golden: #f4b886;
+  --amber-retro: #d99b26;
+  --lake-emerald: #1e6b5c;
+  --cobalt-twilight: #1b3b6f;
+  --cream-sunlit: #fff8eb;
+
+  --color-midnight: #06101b;
+  --color-abyss: #0c1c2e;
+  --color-cobalt: #1b3b6f;
+  --color-electric: #2ea7e0;
+  --color-ice: #b8e2f8;
+  --color-glacial: #fff8eb;
+  --color-silver: #a8b8c8;
+
   --font-newsreader: "Newsreader";
   --font-inter: "Inter";
+  --font-caveat: "Caveat";
+  --font-anton: "Anton";
+  --font-outfit: "Outfit";
+  --font-bricolage: "Bricolage Grotesque";
+  --font-syne: "Syne";
+  --font-unbounded: "Unbounded";
 }
 
 @layer base {
   html {
     color-scheme: dark;
     background-color: var(--color-midnight);
-    color: var(--color-glacial);
+    color: var(--cream-sunlit);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -28,7 +43,7 @@
   body {
     color-scheme: dark;
     background-color: var(--color-midnight);
-    color: var(--color-glacial);
+    color: var(--cream-sunlit);
     overflow-x: hidden;
   }
 
@@ -36,75 +51,230 @@
   textarea,
   select {
     color-scheme: dark;
-    background-color: #050a18;
-    color: #ffffff;
-    caret-color: #60a5fa;
+    background-color: rgba(10, 22, 36, 0.72);
+    color: #fff8eb;
+    caret-color: #f4b886;
   }
 
   input::placeholder,
   textarea::placeholder {
-    color: rgba(142, 150, 170, 0.55);
+    color: rgba(188, 204, 218, 0.56);
   }
 
   select option {
-    background-color: #060b19;
-    color: #ffffff;
-  }
-
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  input:-webkit-autofill:focus,
-  textarea:-webkit-autofill,
-  textarea:-webkit-autofill:hover,
-  textarea:-webkit-autofill:focus,
-  select:-webkit-autofill,
-  select:-webkit-autofill:hover,
-  select:-webkit-autofill:focus {
-    -webkit-text-fill-color: #ffffff !important;
-    -webkit-box-shadow: 0 0 0px 1000px #050a18 inset !important;
-    box-shadow: 0 0 0px 1000px #050a18 inset !important;
-    transition: background-color 5000s ease-in-out 0s;
-    caret-color: #60a5fa !important;
+    background-color: #0c1c2e;
+    color: #fff8eb;
   }
 
   ::selection {
-    background-color: #2563EB;
-    color: #FFFFFF;
+    background-color: rgba(217, 155, 38, 0.42);
+    color: #fff8eb;
   }
 
   :focus-visible {
-    outline: 2px solid #93C5FD;
+    outline: 2px solid #f4b886;
     outline-offset: 4px;
   }
+}
+
+/* Tactile Warm Cream Paper Postcard Input Overrides */
+.postcard-input,
+.postcard-textarea {
+  color-scheme: light !important;
+  background-color: transparent !important;
+  color: #1f2833 !important;
+  caret-color: #b46a1c !important;
+}
+
+.postcard-input::placeholder,
+.postcard-textarea::placeholder {
+  color: rgba(45, 58, 72, 0.48) !important;
 }
 
 @layer utilities {
   .editorial-container {
     width: 100%;
-    max-width: 1480px;
+    max-width: 1440px;
     margin-left: auto;
     margin-right: auto;
-    padding-left: clamp(1.5rem, 4.5vw, 4.5rem);
-    padding-right: clamp(1.5rem, 4.5vw, 4.5rem);
+    padding-left: clamp(1.25rem, 4.2vw, 4rem);
+    padding-right: clamp(1.25rem, 4.2vw, 4rem);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+/* ==================== SIGNATURE DISPLAY TYPOGRAPHY STYLES ==================== */
+/* 1. AKIRA AWAKEN — Ultra-condensed blockbuster tall cinema impact (/dark-reels) */
+.font-akira {
+  font-family: "Anton", Impact, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 0.92;
+}
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/* 2. Okine — Bold geometric rounded display + architectural outline (/work) */
+.font-okine {
+  font-family: "Outfit", var(--font-sans), sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+
+.text-okine-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.6px rgba(255, 248, 235, 0.78);
+}
+
+/* 3. Delight — Ultra-tight chunky modern variable sans (/work reel headers) */
+.font-delight {
+  font-family: "Bricolage Grotesque", var(--font-sans), sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.048em;
+  line-height: 0.96;
+}
+
+/* 4. Modernist — Razor-crisp Swiss geometric Neo-Grotesque (/about & /contact) */
+.font-modernist {
+  font-family: var(--font-space), var(--font-sans), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+/* 5. void — Iridescent violet-cyan-amber liquid-gradient display (/ai-spoiler) */
+.font-void {
+  font-family: "Syne", "Outfit", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.text-void-gradient {
+  background: linear-gradient(
+    115deg,
+    #fff8eb 0%,
+    #b6a8ff 24%,
+    #6cd4ff 48%,
+    #f4b886 72%,
+    #fff8eb 100%
+  );
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: voidGradientFlow 9s ease-in-out infinite;
+}
+
+/* 6. BORN TO DRIFT — Wide extended motorsport racing display (/my-game) */
+.font-drift {
+  font-family: "Unbounded", var(--font-sans), sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 0.94;
+}
+
+/* ==================== SILKY THEME-MATCHED TEXT ANIMATIONS (ZERO SHAKE) ==================== */
+@keyframes voidGradientFlow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
   }
 }
 
-/* ==================== GLOBAL PRISMATIC CRYSTAL OPTICAL CURSOR ==================== */
+@keyframes cinemaRiseIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+@keyframes akiraTrackingLock {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.24em;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.02em;
+    transform: scale(1);
+  }
+}
+
+@keyframes driftSpeedLock {
+  0% {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0) skewX(-8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg);
+  }
+}
+
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes stickyBreath {
+  0%,
+  100% {
+    transform: rotate(-5deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(-3.8deg) translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes stickyBreathAlt {
+  0%,
+  100% {
+    transform: rotate(3deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(4.2deg) translate3d(0, -4px, 0);
+  }
+}
+
+.anim-cinema-rise {
+  animation: cinemaRiseIn 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-akira-lock {
+  animation: akiraTrackingLock 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-drift-lock {
+  animation: driftSpeedLock 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-sunburst-spin {
+  animation: slowSpin 18s linear infinite;
+}
+
+.anim-sticky-a {
+  animation: stickyBreath 6.5s ease-in-out infinite;
+}
+
+.anim-sticky-b {
+  animation: stickyBreathAlt 7.4s ease-in-out infinite;
+}
+
+/* ==================== GLOBAL PRISMATIC & CUSTOM CRYSTAL CURSOR ==================== */
 body.has-crystal-cursor,
 body.has-crystal-cursor a,
 body.has-crystal-cursor button,
@@ -211,7 +381,7 @@ body.has-crystal-cursor label {
   filter: drop-shadow(0 0 12px rgba(231, 190, 120, 0.78));
 }
 
-/* Hide custom cursor overlay & site header while full-screen embedded 3D game is active */
+/* Hide custom cursor & header while full-screen embedded 3D WebGL game is active */
 body.game-playing,
 body.game-playing a,
 body.game-playing button,
@@ -219,7 +389,8 @@ body.game-playing iframe {
   cursor: auto !important;
 }
 
-body.game-playing > header {
+body.game-playing > header,
+body.theater-open > header {
   display: none !important;
 }
 
@@ -228,4 +399,19 @@ body.game-playing .crystal-halo,
 body.game-playing .crystal-fx-canvas {
   opacity: 0 !important;
   visibility: hidden !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

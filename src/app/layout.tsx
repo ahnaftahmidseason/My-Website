@@ -14,14 +14,14 @@ import { PrismaticCrystalCursor } from "@/components/PrismaticCrystalCursor";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sans",
   display: "swap",
 });
 
 const mono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
   variable: "--font-mono",
   display: "swap",
 });
@@ -43,13 +43,13 @@ const notoBengali = Noto_Sans_Bengali({
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-space",
   display: "swap",
 });
 
 export const viewport: Viewport = {
-  themeColor: "#030611",
+  themeColor: "#06101B",
   width: "device-width",
   initialScale: 1,
 };
@@ -72,10 +72,10 @@ export const metadata: Metadata = {
     description: siteConfig.seo.description,
     images: [
       {
-        url: siteConfig.seo.ogImagePath,
-        width: 1280,
-        height: 720,
-        alt: `${siteConfig.brand.wordmark} — ${siteConfig.brand.heroHeadline}`,
+        url: "/images/tv-intro.jpg",
+        width: 1920,
+        height: 1080,
+        alt: `${siteConfig.brand.wordmark} — Worlds Built From Zero.`,
       },
     ],
   },
@@ -83,7 +83,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: siteConfig.seo.defaultTitle,
     description: siteConfig.seo.description,
-    images: [siteConfig.seo.ogImagePath],
+    images: ["/images/tv-intro.jpg"],
   },
 };
 
@@ -106,11 +106,11 @@ export default function RootLayout({
         />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:wght@600;700;800&family=Caveat:wght@500;600;700&family=Inter:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=Outfit:wght@500;700;800;900&family=Syne:wght@600;700;800&family=Unbounded:wght@600;700;800;900&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="flex min-h-screen flex-col bg-midnight font-sans text-glacial antialiased">
+      <body className="flex min-h-screen flex-col bg-[#06101B] font-sans text-[#FFF8EB] antialiased">
         <PrismaticCrystalCursor />
         <SiteHeader />
         <main id="main-content" className="relative z-10 flex-1">
