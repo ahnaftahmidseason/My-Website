@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, Maximize2, Minimize2, Play } from "lucide-react";
 import "./my-game.css";
 
-const KEY_ART_SRC = "/images/sundrift-hero.jpg";
+const KEY_ART_SRC = "/scenes/5.png";
+const KEY_ART_WEBP = "/scenes/5.webp";
 const GAME_IFRAME_SRC = "/games/sundrift/index.html";
 
 const NAV_LINKS = [
@@ -15,6 +16,7 @@ const NAV_LINKS = [
   { label: "Dark Reels", href: "/dark-reels" },
   { label: "My Story", href: "/my-story" },
   { label: "My Game", href: "/my-game" },
+  { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ] as const;
 
@@ -276,14 +278,17 @@ export function MyGameExperience() {
           <div className="mygame-stage">
             <div className="mygame-par" ref={parRef}>
               <div className="mygame-drift">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={KEY_ART_SRC}
-                  alt="SUNDRIFT — Open-world 3D coastal driving across the Golden Suspension Bridge toward Solaris Island"
-                  className="mygame-art"
-                  decoding="async"
-                  fetchPriority="high"
-                />
+                <picture>
+                  <source srcSet={KEY_ART_WEBP} type="image/webp" />
+                  <img
+                    src={KEY_ART_SRC}
+                    alt="SUNDRIFT — Open-world 3D coastal driving across the Golden Suspension Bridge toward Solaris Island"
+                    className="mygame-art"
+                    style={{ objectPosition: "42% 72%" }}
+                    decoding="async"
+                    fetchPriority="high"
+                  />
+                </picture>
                 <div className="mygame-sunbloom" aria-hidden="true" />
                 <div className="mygame-godrays" aria-hidden="true" />
                 <div className="mygame-mist" aria-hidden="true" />
@@ -338,20 +343,74 @@ export function MyGameExperience() {
             </nav>
           </header>
 
-          {/* Artistic Left-Aligned Theatrical Hero Composition */}
+          {/* Bare Weightless BORN TO DRIFT Hero Composition */}
           <section className="mygame-copy" aria-label="Sundrift Game Overview">
             <p className="mygame-kicker">
               <span className="mygame-kicker-line" aria-hidden="true" />
-              <span>AN INTERACTIVE 3D WORLD &middot; BY SEASON</span>
+              <span>BORN TO DRIFT</span>
             </p>
 
-            <h1 className="mygame-title">Sundrift.</h1>
+            <div className="anim-drift-lock mt-3 flex items-center gap-3.5">
+              <h1
+                className="font-drift uppercase text-[#FFF8EB]"
+                style={{
+                  fontSize: "clamp(2.2rem, 3.6vw, 3.1rem)",
+                  textShadow: "0 12px 38px rgba(8, 22, 34, 0.72)",
+                }}
+              >
+                SUNDRIFT
+              </h1>
+
+              {/* BORN TO DRIFT Sunburst Wheel Emblem */}
+              <svg
+                viewBox="0 0 64 64"
+                className="anim-sunburst-spin h-10 w-10 shrink-0 text-[#F4B886] drop-shadow-[0_4px_16px_rgba(244,184,134,0.6)] sm:h-11 sm:w-11"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                {Array.from({ length: 18 }).map((_, i) => (
+                  <rect
+                    key={i}
+                    x="30.5"
+                    y="2"
+                    width="3"
+                    height="15"
+                    rx="1"
+                    transform={`rotate(${i * 20} 32 32)`}
+                  />
+                ))}
+                <circle cx="32" cy="32" r="9" fill="none" stroke="currentColor" strokeWidth="2.5" />
+              </svg>
+            </div>
 
             <p className="mygame-desc">
-              Carve across the Golden Suspension Bridge in a Ferrari 458 Spider to
-              Solaris Island &mdash; cliffside villas, stunt jumps, and Himalayan
-              summits rendered live in WebGL 3D.
+              Ferrari 458 Spider across the Golden Suspension Bridge to Solaris
+              Island. Rendered live in WebGL 3D.
             </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1">
+                {["W", "A", "S", "D"].map((k) => (
+                  <kbd
+                    key={k}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#FFF8EB]/35 bg-[#0A1D2D]/60 font-mono text-[10px] text-[#FFF8EB] backdrop-blur-sm"
+                  >
+                    {k}
+                  </kbd>
+                ))}
+                <span className="ml-1 font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#FFF8EB]/80">
+                  Drive
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <kbd className="inline-flex h-6 items-center justify-center rounded border border-[#F4B886]/55 bg-[#0A1D2D]/60 px-2 font-mono text-[9.5px] text-[#F4B886] backdrop-blur-sm">
+                  SHIFT
+                </kbd>
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#FFF8EB]/80">
+                  Boost
+                </span>
+              </div>
+            </div>
 
             <div className="mygame-actions">
               <button
@@ -362,7 +421,7 @@ export function MyGameExperience() {
                 <span className="mygame-play-ring" aria-hidden="true">
                   <Play className="h-3 w-3 translate-x-[0.5px] fill-current" />
                 </span>
-                <span>Enter World</span>
+                <span>Enter 3D World</span>
               </button>
             </div>
           </section>
@@ -370,10 +429,10 @@ export function MyGameExperience() {
           {/* Ultra-Minimal Bottom Telemetry Rail */}
           <div className="mygame-bottom-bar">
             <span className="mygame-meta-tag">
-              02 ISLANDS &middot; 08 VISTAS &middot; REAL-TIME 3D
+              02 ISLANDS &nbsp;&nbsp; 08 VISTAS &nbsp;&nbsp; WEBGL 3D
             </span>
             <span className="mygame-meta-tag">
-              WASD DRIVE &middot; SHIFT BOOST &middot; TAB MAP
+              WASD DRIVE &nbsp;&nbsp; SHIFT BOOST &nbsp;&nbsp; TAB MAP
             </span>
           </div>
         </>

@@ -1,41 +1,31 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ChevronDown, ChevronUp, Flame, Lock } from "lucide-react";
 import { myStoryConfig } from "@/data/my-story";
+import { ambientAudio } from "@/lib/ambientAudio";
 
 interface HiddenChapterGateProps {
   onUnlock: () => void;
-  isFadingOut: boolean;
+  isUnlocking: boolean;
 }
 
 export function HiddenChapterGate({
   onUnlock,
-  isFadingOut,
+  isUnlocking,
 }: HiddenChapterGateProps) {
   const [digits, setDigits] = useState<string[]>(["", "", "", ""]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isShaking, setIsShaking] = useState(false);
-  const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const unlockedRef = useRef(false);
 
-  // Focus first digit slot on mount
   useEffect(() => {
     const timer = window.setTimeout(() => {
       inputRefs.current[0]?.focus();
-    }, 150);
+    }, 180);
     return () => window.clearTimeout(timer);
-  }, []);
-
-  // Ultra-subtle mouse parallax (±10px)
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const nx = (e.clientX / window.innerWidth - 0.5) * -20; // -10 to +10
-      const ny = (e.clientY / window.innerHeight - 0.5) * -20;
-      setParallax({ x: nx, y: ny });
-    };
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
 
   const verifyCode = (nextDigits: string[]) => {
@@ -45,6 +35,7 @@ export function HiddenChapterGate({
     if (code === myStoryConfig.passcode) {
       unlockedRef.current = true;
       setErrorMsg(null);
+      ambientAudio.playUnlockChord();
       onUnlock();
     } else {
       setErrorMsg(myStoryConfig.gateErrorMessage);
@@ -56,7 +47,7 @@ export function HiddenChapterGate({
       }, 520);
       window.setTimeout(() => {
         setErrorMsg(null);
-      }, 2400);
+      }, 2600);
     }
   };
 
@@ -70,7 +61,8 @@ export function HiddenChapterGate({
       return;
     }
 
-    // Handle multi-digit paste or fast input
+    ambientAudio.playDialTick();
+
     if (cleaned.length > 1) {
       const next = [...digits];
       for (let i = 0; i < cleaned.length && index + i < 4; i++) {
@@ -95,10 +87,34 @@ export function HiddenChapterGate({
     }
   };
 
+  const stepDial = (index: number, delta: 1 | -1) => {
+    if (unlockedRef.current) return;
+    ambientAudio.playDialTick();
+    const cur = digits[index] === "" ? (delta > 0 ? 0 : 9) : Number(digits[index]);
+    const nextVal = (cur + delta + 10) % 10;
+    const next = [...digits];
+    next[index] = String(nextVal);
+    setDigits(next);
+    setErrorMsg(null);
+    if (next.every((d) => d !== "")) {
+      verifyCode(next);
+    }
+  };
+
   const handleKeyDown = (
     index: number,
     e: React.KeyboardEvent<HTMLInputElement>
   ) => {
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      stepDial(index, 1);
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      stepDial(index, -1);
+      return;
+    }
     if (e.key === "Backspace") {
       if (digits[index]) {
         const next = [...digits];
@@ -126,6 +142,7 @@ export function HiddenChapterGate({
       .slice(0, 4);
     if (!pasted) return;
 
+    ambientAudio.playDialTick();
     const next = ["", "", "", ""];
     for (let i = 0; i < pasted.length; i++) {
       next[i] = pasted[i];
@@ -137,116 +154,120 @@ export function HiddenChapterGate({
   };
 
   return (
-    <section
-      aria-label="Hidden Chapter Secret Gate"
-      className={`fixed inset-0 z-30 flex h-screen w-screen items-center justify-center overflow-hidden bg-[#050506] transition-opacity duration-[900ms] ease-out ${
-        isFadingOut ? "pointer-events-none opacity-0" : "opacity-100"
+    <div
+      className={`relative z-20 flex min-h-screen w-full flex-col items-center justify-center px-5 py-16 transition-all duration-700 ${
+        isUnlocking ? "scale-105 opacity-0 blur-md" : "scale-100 opacity-100"
       }`}
     >
-      {/* Full-bleed silhouette background with ultra-subtle mouse parallax */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={myStoryConfig.backgroundImage}
-          alt=""
-          className="h-full w-full object-cover object-center transition-transform duration-300 ease-out"
-          style={{
-            transform: `scale(1.03) translate3d(${parallax.x.toFixed(
-              2
-            )}px, ${parallax.y.toFixed(2)}px, 0)`,
-            willChange: "transform",
-          }}
-        />
-
-        {/* Soft #050506 radial edge vignette */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 48%, rgba(5, 5, 6, 0.22) 0%, rgba(5, 5, 6, 0.56) 58%, rgba(5, 5, 6, 0.94) 100%)",
-          }}
-        />
+      {/* Top-Left Return to Horizon */}
+      <div className="fixed left-5 top-5 z-30 sm:left-8 sm:top-7">
+        <Link
+          href="/"
+          data-cursor="HORIZON"
+          className="inline-flex items-center gap-2 rounded-full border border-[#FFF8EB]/24 bg-[#0D1E32]/55 px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#FFF8EB] backdrop-blur-md transition-colors hover:border-[#F4B886] hover:text-[#F4B886]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Return to Horizon</span>
+        </Link>
       </div>
 
-      {/* Live crisp HTML/CSS typography & passcode centered directly over the silhouette */}
-      <div className="relative z-10 flex w-full max-w-2xl flex-col items-center px-6 pt-12 text-center">
+      {/* Centered Translucent Frosted-Glass 4-Digit Analog Passcode Dial */}
+      <div className="w-full max-w-xl rounded-3xl border border-[#FFF8EB]/24 bg-[#102237]/54 p-7 text-center shadow-[0_32px_90px_rgba(7,18,32,0.58)] backdrop-blur-2xl sm:p-10">
+        <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.24em] text-[#F4B886]">
+          <Lock className="h-3 w-3" aria-hidden="true" />
+          <span>Above the Clouds</span>
+        </p>
+
         <h1
-          className="font-normal tracking-[-0.015em] text-[#f4efe6]"
+          className="mt-4 font-display font-normal leading-[0.98] tracking-[-0.02em] text-[#FFF8EB]"
           style={{
-            fontFamily: "var(--font-editorial-serif), Georgia, serif",
-            fontSize: "clamp(3.2rem, 7.5vw, 6.4rem)",
-            lineHeight: 1.02,
-            textShadow: "0 10px 40px rgba(5, 5, 6, 0.78)",
+            fontSize: "clamp(2.8rem, 6vw, 4.8rem)",
+            textShadow: "0 10px 36px rgba(8, 18, 32, 0.55)",
           }}
         >
           {myStoryConfig.gateHeadline}
         </h1>
 
         <p
-          className="mt-6 max-w-[48ch] text-center text-[16px] leading-[1.8] text-[#d6d0c6]"
+          className="mx-auto mt-4 max-w-[44ch] text-[15px] leading-[1.82] text-[#FFF8EB]/86"
           style={{
             fontFamily:
-              "var(--font-bengali), var(--font-space), system-ui, sans-serif",
-            textShadow: "0 4px 24px rgba(5, 5, 6, 0.85)",
+              "var(--font-bengali), var(--font-sans), system-ui, sans-serif",
           }}
         >
           {myStoryConfig.gateMessage}
         </p>
 
-        {/* 4 Razor-Thin Bottom-Underline Passcode Slots */}
+        {/* 4-Digit Tactile Analog Brass-Glass Dial Wheels */}
         <div
-          className={`mt-11 flex items-center justify-center gap-4 sm:gap-5 ${
+          className={`mt-8 flex items-center justify-center gap-3 sm:gap-4 ${
             isShaking ? "animate-[gateShake_0.45s_ease-in-out]" : ""
           }`}
         >
           {digits.map((digit, idx) => (
-            <input
+            <div
               key={idx}
-              ref={(el) => {
-                inputRefs.current[idx] = el;
-              }}
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              value={digit}
-              onChange={(e) => handleChange(idx, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(idx, e)}
-              onPaste={handlePaste}
-              aria-label={`Passcode digit ${idx + 1}`}
-              autoComplete="off"
-              spellCheck={false}
-              style={{
-                backgroundColor: "transparent",
-                boxShadow: "none",
-                color: "#f4efe6",
-                caretColor: "#f4d58d",
-                fontFamily: "var(--font-space), system-ui, sans-serif",
-              }}
-              className="w-12 rounded-none border-0 border-b border-[#f4efe6]/55 bg-transparent pb-2 text-center text-3xl font-light text-[#f4efe6] outline-none transition-colors duration-200 focus:border-[#f4d58d] focus:outline-none focus-visible:outline-none"
-            />
+              className="flex flex-col items-center rounded-2xl border border-[#FFF8EB]/22 bg-[#091727]/68 px-2 py-2 shadow-[inset_0_2px_12px_rgba(0,0,0,0.45)] transition-colors focus-within:border-[#F4B886]"
+            >
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={() => stepDial(idx, 1)}
+                data-cursor="DIAL"
+                aria-label={`Increase digit ${idx + 1}`}
+                className="flex h-6 w-10 items-center justify-center text-[#FFF8EB]/50 transition-colors hover:text-[#F4B886]"
+              >
+                <ChevronUp className="h-4 w-4" />
+              </button>
+
+              <input
+                ref={(el) => {
+                  inputRefs.current[idx] = el;
+                }}
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                value={digit}
+                placeholder="•"
+                onChange={(e) => handleChange(idx, e.target.value)}
+                onKeyDown={(e) => handleKeyDown(idx, e)}
+                onPaste={handlePaste}
+                aria-label={`Analog passcode dial ${idx + 1}`}
+                autoComplete="off"
+                spellCheck={false}
+                style={{
+                  backgroundColor: "transparent",
+                  boxShadow: "none",
+                  color: "#FFF8EB",
+                  caretColor: "#F4B886",
+                }}
+                className="h-12 w-12 border-y border-[#FFF8EB]/12 bg-transparent text-center font-mono text-2xl font-medium text-[#FFF8EB] outline-none placeholder:text-[#FFF8EB]/30 focus:outline-none sm:w-14 sm:text-3xl"
+              />
+
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={() => stepDial(idx, -1)}
+                data-cursor="DIAL"
+                aria-label={`Decrease digit ${idx + 1}`}
+                className="flex h-6 w-10 items-center justify-center text-[#FFF8EB]/50 transition-colors hover:text-[#F4B886]"
+              >
+                <ChevronDown className="h-4 w-4" />
+              </button>
+            </div>
           ))}
         </div>
 
-        {/* Tiny tracked label */}
-        <p
-          className="mt-5 text-[11px] uppercase tracking-[0.2em] text-[#a8a298]"
-          style={{
-            fontFamily:
-              "var(--font-space), var(--font-bengali), system-ui, sans-serif",
-          }}
-        >
-          {myStoryConfig.gateInputLabel}
+        <p className="mt-5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-[#FFF8EB]/65">
+          <Flame className="h-3 w-3 text-[#F4B886]" aria-hidden="true" />
+          <span>{myStoryConfig.gateInputLabel}</span>
         </p>
 
-        {/* Muted crimson error on wrong code */}
-        <div className="mt-4 h-6">
+        <div className="mt-3 h-6">
           {errorMsg && (
             <p
               role="alert"
-              className="text-xs font-medium text-[#d16c6c] transition-opacity duration-200"
+              className="text-xs font-medium text-[#FCA5A5]"
               style={{
                 fontFamily: "var(--font-bengali), system-ui, sans-serif",
               }}
@@ -277,6 +298,6 @@ export function HiddenChapterGate({
           }
         }
       `}</style>
-    </section>
+    </div>
   );
 }

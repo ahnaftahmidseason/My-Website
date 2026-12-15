@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 
 interface PrismTrailMote {
   x: number;
@@ -21,7 +22,66 @@ interface ClickRipple {
   alpha: number;
 }
 
-const PRISM_PALETTE = ["#8cf0ff", "#e7be78", "#d7eaff", "#b8c8ff"] as const;
+interface CustomCursorSpec {
+  id: string;
+  src: string;
+  size: number;
+  offsetX: number;
+  offsetY: number;
+  glow: string;
+  palette: readonly string[];
+}
+
+const DEFAULT_PALETTE = ["#8cf0ff", "#e7be78", "#d7eaff", "#b8c8ff"] as const;
+
+function getRouteCursor(pathname: string): CustomCursorSpec | null {
+  if (pathname.startsWith("/my-story")) {
+    return {
+      id: "key",
+      src: "/cursors/cursor-key.png",
+      size: 56,
+      offsetX: 10,
+      offsetY: 46,
+      glow: "drop-shadow(0 4px 14px rgba(244, 184, 134, 0.72))",
+      palette: ["#ffe6a7", "#f4b886", "#c6e4ff", "#fff8eb"],
+    };
+  }
+  if (pathname.startsWith("/contact")) {
+    return {
+      id: "plane",
+      src: "/cursors/cursor-plane.png",
+      size: 48,
+      offsetX: 7,
+      offsetY: 10,
+      glow: "drop-shadow(0 4px 12px rgba(132, 232, 240, 0.65))",
+      palette: ["#8cf0ff", "#f4d08c", "#d6f6ff", "#fff8eb"],
+    };
+  }
+  if (pathname.startsWith("/dark-reels")) {
+    return {
+      id: "butterfly",
+      src: "/cursors/cursor-butterfly.png",
+      size: 52,
+      offsetX: 12,
+      offsetY: 14,
+      glow: "drop-shadow(0 4px 14px rgba(244, 166, 98, 0.75))",
+      palette: ["#ff9e5e", "#4ea8de", "#ffd58c", "#ff6b6b"],
+    };
+  }
+  if (pathname.startsWith("/about")) {
+    return {
+      id: "flower",
+      src: "/cursors/cursor-flower.png",
+      size: 48,
+      offsetX: 24,
+      offsetY: 24,
+      glow: "drop-shadow(0 4px 14px rgba(248, 178, 214, 0.75))",
+      palette: ["#ffb8dc", "#ffe08c", "#e8d2ff", "#fff5fa"],
+    };
+  }
+  // Home (/), /work, /ai-spoiler, /my-game use the classic PrismaticCrystalCursor
+  return null;
+}
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -33,6 +93,14 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 }
 
 export function PrismaticCrystalCursor() {
+  const pathname = usePathname() || "/";
+  const routeCursor = useMemo(() => getRouteCursor(pathname), [pathname]);
+  const routeCursorRef = useRef<CustomCursorSpec | null>(routeCursor);
+
+  useEffect(() => {
+    routeCursorRef.current = routeCursor;
+  }, [routeCursor]);
+
   const [enabled, setEnabled] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const haloRef = useRef<HTMLDivElement | null>(null);
@@ -69,7 +137,6 @@ export function PrismaticCrystalCursor() {
     let dpr = 1;
 
     const resizeCanvas = () => {
-      // Cap DPR at 1.25 for lightweight trail/ripple FX (4x lower fill-rate on HiDPI laptops)
       dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       width = window.innerWidth;
       height = window.innerHeight;
@@ -99,9 +166,12 @@ export function PrismaticCrystalCursor() {
     const clickRipples: ClickRipple[] = [];
 
     const applyPointerTransform = () => {
+      const custom = routeCursorRef.current;
+      const ox = custom ? custom.offsetX : 4;
+      const oy = custom ? custom.offsetY : 3;
       const scale = isHovering ? 1.12 : 1;
-      pointerEl.style.transform = `translate3d(${(mouseX - 4).toFixed(1)}px, ${(
-        mouseY - 3
+      pointerEl.style.transform = `translate3d(${(mouseX - ox).toFixed(1)}px, ${(
+        mouseY - oy
       ).toFixed(1)}px, 0) rotate(${cursorAngle.toFixed(1)}deg) scale(${scale})`;
     };
 
@@ -124,7 +194,12 @@ export function PrismaticCrystalCursor() {
     updateCursorClass();
 
     const onPointerMove = (e: PointerEvent) => {
-      if (document.pointerLockElement) return;
+      if (
+        document.pointerLockElement ||
+        document.body.classList.contains("game-playing")
+      ) {
+        return;
+      }
       if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") {
         return;
       }
@@ -153,14 +228,14 @@ export function PrismaticCrystalCursor() {
         }
       }
 
-      // Update crystal pointer IMMEDIATELY on pointer event for zero-latency tracking
       applyPointerTransform();
 
       const dx = mouseX - prevMouseX;
       const dy = mouseY - prevMouseY;
       const speedSq = dx * dx + dy * dy;
 
-      if (speedSq > 36 && prismTrails.length < 36) {
+      if (speedSq > 36 && prismTrails.length < 34) {
+        const pal = routeCursorRef.current?.palette ?? DEFAULT_PALETTE;
         prismTrails.push({
           x: mouseX + 8 + (Math.random() - 0.5) * 6,
           y: mouseY + 10 + (Math.random() - 0.5) * 6,
@@ -169,7 +244,7 @@ export function PrismaticCrystalCursor() {
           size: 1.2 + Math.random() * 2.0,
           life: 1,
           decay: 0.03 + Math.random() * 0.02,
-          color: PRISM_PALETTE[Math.floor(Math.random() * PRISM_PALETTE.length)],
+          color: pal[Math.floor(Math.random() * pal.length)],
         });
       }
 
@@ -179,14 +254,19 @@ export function PrismaticCrystalCursor() {
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (document.pointerLockElement) return;
+      if (
+        document.pointerLockElement ||
+        document.body.classList.contains("game-playing")
+      ) {
+        return;
+      }
       haloEl.classList.add("pressed");
       clickRipples.push({
         x: e.clientX,
         y: e.clientY,
         r: 6,
-        maxR: 62,
-        alpha: 0.65,
+        maxR: 60,
+        alpha: 0.62,
       });
       ensureLoop();
     };
@@ -218,7 +298,7 @@ export function PrismaticCrystalCursor() {
       if (cursorVisible && !document.pointerLockElement) {
         const dx = mouseX - haloX;
         const dy = mouseY - haloY;
-        const targetAngle = Math.max(-14, Math.min(14, dx * 0.36));
+        const targetAngle = Math.max(-13, Math.min(13, dx * 0.34));
         const dAngle = targetAngle - cursorAngle;
 
         if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15 || Math.abs(dAngle) > 0.1) {
@@ -329,120 +409,143 @@ export function PrismaticCrystalCursor() {
         aria-hidden="true"
       />
       <div ref={haloRef} className="crystal-halo" aria-hidden="true" />
-      <div ref={pointerRef} className="crystal-pointer" aria-hidden="true">
-        <svg
-          viewBox="0 0 40 44"
-          width="34"
-          height="37"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <linearGradient
-              id="prismEdge"
-              x1="4"
-              y1="2"
-              x2="34"
-              y2="40"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="22%" stopColor="#8bf0ff" />
-              <stop offset="48%" stopColor="#b8d0ff" />
-              <stop offset="72%" stopColor="#ffd58c" />
-              <stop offset="100%" stopColor="#7ce6ff" />
-            </linearGradient>
-            <linearGradient
-              id="crystalCore"
-              x1="8"
-              y1="6"
-              x2="26"
-              y2="34"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="#d8f7ff" stopOpacity="0.92" />
-              <stop offset="38%" stopColor="#2ea8ff" stopOpacity="0.88" />
-              <stop offset="78%" stopColor="#0d4e96" stopOpacity="0.92" />
-              <stop offset="100%" stopColor="#082447" stopOpacity="0.95" />
-            </linearGradient>
-            <linearGradient
-              id="leftFacet"
-              x1="6"
-              y1="4"
-              x2="15"
-              y2="36"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-              <stop offset="30%" stopColor="#7cf3ff" stopOpacity="0.72" />
-              <stop offset="62%" stopColor="#ffcf7d" stopOpacity="0.58" />
-              <stop offset="100%" stopColor="#6cc4ff" stopOpacity="0.75" />
-            </linearGradient>
-            <linearGradient
-              id="rightFacet"
-              x1="8"
-              y1="4"
-              x2="34"
-              y2="27"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-              <stop offset="45%" stopColor="#9ce8ff" stopOpacity="0.55" />
-              <stop offset="100%" stopColor="#2376c7" stopOpacity="0.85" />
-            </linearGradient>
-            <radialGradient id="innerSpark" cx="44%" cy="46%" r="48%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
-              <stop offset="45%" stopColor="#74e5ff" stopOpacity="0.72" />
-              <stop offset="100%" stopColor="#0e58a8" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-
-          <path
-            d="M5 3 L33 23.2 L21.4 25.2 L27.6 38.6 L21.8 41.2 L15.5 27.6 L8.6 34.4 Z"
-            fill="url(#crystalCore)"
-            stroke="url(#prismEdge)"
-            strokeWidth="1.35"
-            strokeLinejoin="round"
+      <div
+        ref={pointerRef}
+        className="crystal-pointer"
+        aria-hidden="true"
+        style={
+          routeCursor
+            ? {
+                width: `${routeCursor.size}px`,
+                height: `${routeCursor.size}px`,
+                transformOrigin: `${routeCursor.offsetX}px ${routeCursor.offsetY}px`,
+                filter: routeCursor.glow,
+              }
+            : undefined
+        }
+      >
+        {routeCursor ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={routeCursor.src}
+            alt=""
+            width={routeCursor.size}
+            height={routeCursor.size}
+            draggable={false}
+            className="h-full w-full select-none object-contain"
           />
-
-          <path
-            d="M5 3 L17.6 21.6 L8.6 34.4 Z"
-            fill="url(#leftFacet)"
-            opacity="0.78"
-          />
-          <path
-            d="M5 3 L33 23.2 L17.6 21.6 Z"
-            fill="url(#rightFacet)"
-            opacity="0.74"
-          />
-          <path
-            d="M17.6 21.6 L21.4 25.2 L27.6 38.6 L21.8 41.2 L15.5 27.6 Z"
-            fill="#0d4f94"
-            opacity="0.62"
-          />
-
-          <path
-            d="M7.8 7.5 L27.2 21.8 L18.6 23.2 L24.2 35.8"
-            stroke="rgba(255,255,255,0.72)"
-            strokeWidth="0.75"
-            strokeLinejoin="round"
+        ) : (
+          <svg
+            viewBox="0 0 40 44"
+            width="34"
+            height="37"
             fill="none"
-          />
-          <path
-            d="M5 3 L17.6 21.6 L33 23.2"
-            stroke="rgba(235,250,255,0.85)"
-            strokeWidth="0.7"
-            fill="none"
-          />
-          <path
-            d="M17.6 21.6 L15.5 27.6"
-            stroke="rgba(255,220,160,0.75)"
-            strokeWidth="0.7"
-            fill="none"
-          />
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient
+                id="prismEdge"
+                x1="4"
+                y1="2"
+                x2="34"
+                y2="40"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="22%" stopColor="#8bf0ff" />
+                <stop offset="48%" stopColor="#b8d0ff" />
+                <stop offset="72%" stopColor="#ffd58c" />
+                <stop offset="100%" stopColor="#7ce6ff" />
+              </linearGradient>
+              <linearGradient
+                id="crystalCore"
+                x1="8"
+                y1="6"
+                x2="26"
+                y2="34"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stopColor="#d8f7ff" stopOpacity="0.92" />
+                <stop offset="38%" stopColor="#2ea8ff" stopOpacity="0.88" />
+                <stop offset="78%" stopColor="#0d4e96" stopOpacity="0.92" />
+                <stop offset="100%" stopColor="#082447" stopOpacity="0.95" />
+              </linearGradient>
+              <linearGradient
+                id="leftFacet"
+                x1="6"
+                y1="4"
+                x2="15"
+                y2="36"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+                <stop offset="30%" stopColor="#7cf3ff" stopOpacity="0.72" />
+                <stop offset="62%" stopColor="#ffcf7d" stopOpacity="0.58" />
+                <stop offset="100%" stopColor="#6cc4ff" stopOpacity="0.75" />
+              </linearGradient>
+              <linearGradient
+                id="rightFacet"
+                x1="8"
+                y1="4"
+                x2="34"
+                y2="27"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
+                <stop offset="45%" stopColor="#9ce8ff" stopOpacity="0.55" />
+                <stop offset="100%" stopColor="#2376c7" stopOpacity="0.85" />
+              </linearGradient>
+              <radialGradient id="innerSpark" cx="44%" cy="46%" r="48%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
+                <stop offset="45%" stopColor="#74e5ff" stopOpacity="0.72" />
+                <stop offset="100%" stopColor="#0e58a8" stopOpacity="0" />
+              </radialGradient>
+            </defs>
 
-          <circle cx="17.2" cy="20.8" r="6.8" fill="url(#innerSpark)" />
-        </svg>
+            <path
+              d="M5 3 L33 23.2 L21.4 25.2 L27.6 38.6 L21.8 41.2 L15.5 27.6 L8.6 34.4 Z"
+              fill="url(#crystalCore)"
+              stroke="url(#prismEdge)"
+              strokeWidth="1.35"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M5 3 L17.6 21.6 L8.6 34.4 Z"
+              fill="url(#leftFacet)"
+              opacity="0.78"
+            />
+            <path
+              d="M5 3 L33 23.2 L17.6 21.6 Z"
+              fill="url(#rightFacet)"
+              opacity="0.74"
+            />
+            <path
+              d="M17.6 21.6 L21.4 25.2 L27.6 38.6 L21.8 41.2 L15.5 27.6 Z"
+              fill="#0d4f94"
+              opacity="0.62"
+            />
+            <path
+              d="M7.8 7.5 L27.2 21.8 L18.6 23.2 L24.2 35.8"
+              stroke="rgba(255,255,255,0.72)"
+              strokeWidth="0.75"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <path
+              d="M5 3 L17.6 21.6 L33 23.2"
+              stroke="rgba(235,250,255,0.85)"
+              strokeWidth="0.7"
+              fill="none"
+            />
+            <path
+              d="M17.6 21.6 L15.5 27.6"
+              stroke="rgba(255,220,160,0.75)"
+              strokeWidth="0.7"
+              fill="none"
+            />
+            <circle cx="17.2" cy="20.8" r="6.8" fill="url(#innerSpark)" />
+          </svg>
+        )}
       </div>
     </>
   );

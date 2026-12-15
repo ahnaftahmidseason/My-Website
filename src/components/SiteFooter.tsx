@@ -9,57 +9,45 @@ import { siteConfig } from "@/data/site-config";
 export function SiteFooter() {
   const pathname = usePathname();
 
-  if (pathname === "/" || pathname === "/my-game") {
+  // Pure full-bleed zero-scroll gallery routes do not render a blocky footer
+  if (
+    pathname === "/" ||
+    pathname === "/work" ||
+    pathname === "/ai-spoiler" ||
+    pathname === "/dark-reels" ||
+    pathname === "/my-game" ||
+    pathname === "/my-story" ||
+    pathname === "/contact"
+  ) {
     return null;
   }
 
-  const currentYear = 2026;
-
   return (
-    <footer className="bg-midnight py-12 text-glacial">
-      <div className="editorial-container flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-6">
-          <Link
-            href="/"
-            className="font-sans text-lg font-bold tracking-[-0.04em] text-glacial"
-          >
-            {siteConfig.brand.wordmark}
-          </Link>
-          <span className="font-mono text-xs text-silver">
-            &copy; {currentYear}
-          </span>
-        </div>
+    <footer className="relative z-20 border-t border-[#FFF8EB]/10 bg-[#06121E]/85 py-7 text-[#FFF8EB] backdrop-blur-md">
+      <div className="editorial-container flex flex-wrap items-center justify-between gap-4">
+        <span className="font-mono text-[11px] text-[#FFF8EB]/55">
+          &copy; 2026 SEASON&reg;
+        </span>
 
         <div className="flex flex-wrap items-center gap-6">
-          {siteConfig.navigation.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="font-sans text-xs font-medium text-silver transition-colors hover:text-glacial"
-            >
-              {item.label}
-            </Link>
-          ))}
-
           {siteConfig.socials.map((social) => (
             <a
               key={social.id}
               href={social.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-sans text-xs font-medium text-glacial transition-colors hover:text-silver"
+              className="inline-flex items-center gap-1 font-sans text-xs text-[#FFF8EB]/75 transition-colors hover:text-[#FFF8EB]"
             >
               <span>{social.handle}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-silver" aria-hidden="true" />
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           ))}
-
-          <a
-            href={`mailto:${siteConfig.contact.email}`}
-            className="inline-flex items-center gap-1 font-mono text-xs text-silver transition-colors hover:text-glacial"
+          <Link
+            href="/my-story"
+            className="font-sans text-xs text-[#F4B886] transition-opacity hover:opacity-80"
           >
-            <span>{siteConfig.contact.email}</span>
-          </a>
+            Hidden Chapter
+          </Link>
         </div>
       </div>
     </footer>
