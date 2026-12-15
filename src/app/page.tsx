@@ -1,5 +1,5 @@
 import React from "react";
-import { HomeCinemaHero } from "@/components/HomeCinemaHero";
+import { TvHomeCinema } from "@/components/TvHomeCinema";
 import { siteConfig } from "@/data/site-config";
 
 export default function HomePage() {
@@ -22,7 +22,7 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-      <HomeCinemaHero />
+      <TvHomeCinema />
     </>
   );
 }
